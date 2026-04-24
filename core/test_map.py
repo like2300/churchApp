@@ -12,15 +12,28 @@ from django.test import Client
 
 User = get_user_model()
 
-# Create client and login
+from church.models import Location
+
+# Create client
 client = Client()
-if not User.objects.filter(username="admin").exists():
+
+# Ensure superuser exists
+user = User.objects.filter(username="admin").first()
+if not user:
     User.objects.create_superuser("admin", "admin@church.com", "admin123")
+else:
+    user.set_password("admin123")
+    user.save()
 
 client.login(username="admin", password="admin123")
 
+# Get an existing location
+location = Location.objects.first()
+if not location:
+    location = Location.objects.create(name="Test", latitude=0, longitude=0)
+
 # Test the location change page
-response = client.get("/admin/church/location/1/change/")
+response = client.get(f"/admin/church/location/{location.id}/change/")
 content = response.content.decode()
 
 if "Carte Interactive" in content or "location_map" in content or 'id="map"' in content:
@@ -38,9 +51,9 @@ else:
         print("- change_form template found")
 
 # Save HTML for debugging
-with open("/tmp/admin_page.html", "w") as f:
+with open("admin_page_test.html", "w", encoding="utf-8") as f:
     f.write(content)
-print(f"\nPage saved to /tmp/admin_page.html ({len(content)} bytes)")
+print(f"\nPage saved to admin_page_test.html ({len(content)} bytes)")
 
 
 """

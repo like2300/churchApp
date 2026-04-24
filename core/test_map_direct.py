@@ -29,6 +29,6 @@ print(f"Contains 'leaflet': {'leaflet' in html.lower()}")
 print(f"Contains 'congo_departments': {'congo_departments' in html}")
 
 # Save to file for inspection
-with open('/tmp/map_test.html', 'w') as f:
+with open('map_test_direct.html', 'w', encoding='utf-8') as f:
     f.write(html)
-print("\nSaved to: /tmp/map_test.html")
+print("\nSaved to: map_test_direct.html")

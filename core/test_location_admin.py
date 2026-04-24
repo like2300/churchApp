@@ -14,18 +14,34 @@ User = get_user_model()
 # Create client and login
 client = Client(SERVER_NAME='127.0.0.1', SERVER_PORT='8000')
 
-# Ensure superuser exists
-if not User.objects.filter(username='admin').exists():
+from church.models import Location
+
+# Ensure superuser exists with known password
+user = User.objects.filter(username='admin').first()
+if not user:
     User.objects.create_superuser('admin', 'admin@church.com', 'admin123')
     print("Created superuser: admin / admin123")
+else:
+    user.set_password('admin123')
+    user.save()
+    print("Updated admin password to: admin123")
 
 # Login
 logged_in = client.login(username='admin', password='admin123')
 print(f"Logged in: {logged_in}")
 
+# Get an existing location
+location = Location.objects.first()
+if not location:
+    location = Location.objects.create(name="Brazzaville Test", latitude=-4.2634, longitude=15.2832)
+    print(f"Created test location: {location.name}")
+
+location_id = location.id
+
 # Test the location change page
-print("\nFetching /admin/church/location/1/change/...")
-response = client.get('http://127.0.0.1:8000/admin/church/location/1/change/')
+url = f'http://127.0.0.1:8000/admin/church/location/{location_id}/change/'
+print(f"\nFetching {url}...")
+response = client.get(url)
 print(f"Status: {response.status_code}")
 print(f"Content length: {len(response.content)} bytes")
 
@@ -34,12 +50,10 @@ content = response.content.decode('utf-8', errors='ignore')
 # Check for map content
 checks = {
     'Carte Interactive': 'Carte Interactive' in content,
-    'id="map"': 'id="map"' in content,
-    'location_map': 'location_map' in content,
+    'id="location-map"': 'id="location-map"' in content,
     'leaflet.css': 'leaflet.css' in content,
     'leaflet.js': 'leaflet.js' in content,
-    'initMap': 'initMap' in content,
-    'form_before': 'form_before' in content,
+    'congo_departments': 'congo_departments' in content,
 }
 
 print("\n" + "=" * 60)
@@ -50,9 +64,9 @@ for check, found in checks.items():
     print(f"{status} {check}: {found}")
 
 # Save HTML for debugging
-with open('/tmp/admin_location.html', 'w', encoding='utf-8') as f:
+with open('admin_location_test.html', 'w', encoding='utf-8') as f:
     f.write(content)
-print(f"\nFull HTML saved to: /tmp/admin_location.html")
+print(f"\nFull HTML saved to: admin_location_test.html")
 
 # Show relevant parts
 if 'id="map"' not in content:

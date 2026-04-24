@@ -1,9 +1,31 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Dhavant Croissance{% endblock %}</title>
+    <title>{% block title %}Dhavant Croissance - Système de Gestion d'Église{% endblock %}</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="{% block meta_description %}Dhavant Croissance - Plateforme intelligente de gestion pour les églises en République du Congo. Suivi des membres, présences et statistiques.{% endblock %}">
+    <meta name="keywords" content="gestion église, Dhavant Croissance, Congo, suivi membres, statistiques église, MDEVISP">
+    <meta name="author" content="Dhavant Croissance">
+    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:title" content="{% block og_title %}Dhavant Croissance - Gestion d'Église{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Optimisez la croissance de votre communauté avec notre système de gestion intelligent.{% endblock %}">
+    <meta property="og:image" content="{% static 'images/logo.png' %}">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="{{ request.build_absolute_uri }}">
+    <meta property="twitter:title" content="{% block twitter_title %}Dhavant Croissance{% endblock %}">
+    <meta property="twitter:description" content="Système de gestion intelligent pour églises.">
+    <meta property="twitter:image" content="{% static 'images/logo.png' %}">
+
     {% load static %}
 
     <!-- Tailwind CSS CDN -->

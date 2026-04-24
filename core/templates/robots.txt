@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /login/
+Disallow: /admin/
+Disallow: /members/
+Disallow: /attendance/
+Disallow: /culte-sessions/
+Disallow: /alerts/
+Disallow: /statistics/
+Disallow: /report/
+Disallow: /mdevisp/
+Disallow: /dashboard/
+
+Sitemap: {{ request.scheme }}://{{ request.get_host }}/sitemap.xml

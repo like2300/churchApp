@@ -41,6 +41,17 @@ for tpl in templates_to_check:
 print("\n" + "=" * 60)
 print("Media Files")
 print("=" * 60)
-media = LocationAdmin.Media()
-print(f"CSS: {media._css}")
-print(f"JS: {media._js}")
+try:
+    media = LocationAdmin.Media()
+    # In some Django versions/custom admins, it might be different
+    if hasattr(media, '_css'):
+        print(f"CSS: {media._css}")
+    else:
+        print(f"CSS: {getattr(media, 'css', 'Not found')}")
+        
+    if hasattr(media, '_js'):
+        print(f"JS: {media._js}")
+    else:
+        print(f"JS: {getattr(media, 'js', 'Not found')}")
+except Exception as e:
+    print(f"Error checking Media: {e}")

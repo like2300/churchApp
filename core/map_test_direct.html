@@ -1,0 +1,47 @@
+
+            <div style="margin: 20px 0;">
+                <div id="location-map" style="height: 400px; width: 100%; border-radius: 8px; background: #f0f4f8; border: 2px solid #e5e7eb;"></div>
+                <div id="map-error" style="display:none; margin-top: 10px; padding: 10px; background: #fee; border: 1px solid #fcc; border-radius: 4px; color: #c00;">⚠️ Erreur de chargement</div>
+                <div style="margin-top: 16px; padding: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+                    <strong style="color: #1d4ed8;">📌 Instructions:</strong>
+                    <ul style="color: #1e40af; margin: 8px 0 0 20px; font-size: 13px;">
+                        <li>Cliquez sur la carte pour définir les coordonnées GPS</li>
+                        <li>Survolez un département pour voir son nom</li>
+                        <li>Les champs Latitude/Longitude sont remplis automatiquement</li>
+                    </ul>
+                </div>
+            </div>
+            <style>
+            #location-map { z-index: 1 !important; position: relative; }
+            .leaflet-container { z-index: 1 !important; font-family: inherit !important; }
+            .leaflet-pane { z-index: 10 !important; }
+            .leaflet-popup-content-wrapper { z-index: 100 !important; border-radius: 8px !important; }
+            </style>
+            <script>
+            (function() {
+                if (typeof L === 'undefined') { document.getElementById('map-error').style.display = 'block'; return; }
+                setTimeout(function() {
+                    var map = L.map('location-map').setView([-1.5, 15.0], 6);
+                    fetch('/static/data/congo_departments.geojson')
+                        .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function(data) {
+                            var layer = L.geoJSON(data, {
+                                style: function() { return { color: '#2563eb', weight: 2, fillOpacity: 0.2 }; },
+                                onEachFeature: function(f, l) {
+                                    if (f.properties && f.properties.name) l.bindPopup('<b>' + f.properties.name + '</b><br>Chef-lieu: ' + f.properties.chef_lieu);
+                                }
+                            }).addTo(map);
+                            map.fitBounds(layer.getBounds());
+                            setTimeout(function() { map.invalidateSize(); }, 100);
+                        })
+                        .catch(function(e) { document.getElementById('map-error').style.display = 'block'; });
+                    map.on('click', function(e) {
+                        var lat = document.getElementById('id_latitude');
+                        var lng = document.getElementById('id_longitude');
+                        if (lat) lat.value = e.latlng.lat.toFixed(4);
+                        if (lng) lng.value = e.latlng.lng.toFixed(4);
+                    });
+                }, 500);
+            })();
+            </script>
+        

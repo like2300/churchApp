@@ -1,0 +1,1207 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="fr-fr" dir="ltr" class="light" x-data="{ adminTheme: 'light' }" x-bind:class="{'dark': adminTheme === 'dark' || (adminTheme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)}" x-cloak>
+    <head>
+        <title> Bouenza | Modification de 📍 Département | Church Admin</title>
+
+        <link href="/static/unfold/fonts/inter/styles.css" rel="stylesheet">
+        <link href="/static/unfold/fonts/material-symbols/styles.css" rel="stylesheet">
+
+        
+            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+        
+
+        
+
+        <link href="/static/unfold/css/styles.css" rel="stylesheet">
+        <link href="/static/unfold/css/simplebar/simplebar.css" rel="stylesheet">
+
+        <script src="/static/unfold/js/alpine/alpine.anchor.js" defer></script>
+        <script src="/static/unfold/js/alpine/alpine.persist.js" defer></script>
+        <script src="/static/unfold/js/alpine/alpine.sort.js" defer></script>
+        <script src="/static/unfold/js/alpine/alpine.resize.js" defer></script>
+        <script src="/static/unfold/js/alpine/alpine.js" defer></script>
+        <script src="/static/unfold/js/htmx/htmx.js"></script>
+        <script src="/static/unfold/js/chart/chart.js"></script>
+
+        
+
+        
+
+        
+    <script src="/admin/jsi18n/"></script>
+    <link href="/static/leaflet/leaflet.css" type="text/css" media="all" rel="stylesheet">
+<script src="/static/admin/js/vendor/jquery/jquery.js"></script>
+<script src="/static/leaflet/leaflet.js"></script>
+<script src="/static/admin/js/jquery.init.js"></script>
+<script src="/static/admin/js/core.js"></script>
+<script src="/static/admin/js/admin/RelatedObjectLookups.js"></script>
+<script src="/static/admin/js/actions.js"></script>
+<script src="/static/admin/js/urlify.js"></script>
+<script src="/static/admin/js/prepopulate.js"></script>
+<script src="/static/admin/js/vendor/xregexp/xregexp.js"></script>
+
+
+        <script src="/static/unfold/js/app.js"></script>
+
+        
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+
+        
+            <meta name="robots" content="NONE,NOARCHIVE">
+        
+    </head>
+
+    <body class="antialiased bg-base-50 font-sans text-font-default-light text-sm dark:bg-base-900 dark:text-font-default-dark  app-church model-location change-form" data-admin-utc-offset="3600"
+          x-data="{
+                  activeTab: 'general',
+                  sidebarMobileOpen: false,
+                  sidebarDesktopOpen: (localStorage.getItem('sidebarDesktopOpen') !== null) ? (localStorage.getItem('sidebarDesktopOpen') == '1') : true
+                  }"
+          x-init="
+                  activeTab = getCurrentTab() || 'general';
+                  $watch('sidebarDesktopOpen', value => localStorage.setItem('sidebarDesktopOpen', value ? '1' : '0'));
+                 "
+    >
+        
+            <style id="unfold-theme-colors">
+                :root {
+                    
+
+                    
+                        
+                            --color-base-50: oklch(98.5% .002 247.839);
+                        
+                            --color-base-100: oklch(96.7% .003 264.542);
+                        
+                            --color-base-200: oklch(92.8% .006 264.531);
+                        
+                            --color-base-300: oklch(87.2% .01 258.338);
+                        
+                            --color-base-400: oklch(70.7% .022 261.325);
+                        
+                            --color-base-500: oklch(55.1% .027 264.364);
+                        
+                            --color-base-600: oklch(44.6% .03 256.802);
+                        
+                            --color-base-700: oklch(37.3% .034 259.733);
+                        
+                            --color-base-800: oklch(27.8% .033 256.848);
+                        
+                            --color-base-900: oklch(21% .034 264.665);
+                        
+                            --color-base-950: oklch(13% .028 261.692);
+                        
+                    
+                        
+                            --color-primary-50: oklch(97.7% .014 308.299);
+                        
+                            --color-primary-100: oklch(94.6% .033 307.174);
+                        
+                            --color-primary-200: oklch(90.2% .063 306.703);
+                        
+                            --color-primary-300: oklch(82.7% .119 306.383);
+                        
+                            --color-primary-400: oklch(71.4% .203 305.504);
+                        
+                            --color-primary-500: oklch(62.7% .265 303.9);
+                        
+                            --color-primary-600: oklch(55.8% .288 302.321);
+                        
+                            --color-primary-700: oklch(49.6% .265 301.924);
+                        
+                            --color-primary-800: oklch(43.8% .218 303.724);
+                        
+                            --color-primary-900: oklch(38.1% .176 304.987);
+                        
+                            --color-primary-950: oklch(29.1% .149 302.717);
+                        
+                            --color-primary-50: rgb(239, 246, 255);
+                        
+                            --color-primary-100: rgb(219, 234, 254);
+                        
+                            --color-primary-200: rgb(191, 219, 254);
+                        
+                            --color-primary-300: rgb(147, 197, 253);
+                        
+                            --color-primary-400: rgb(96, 165, 250);
+                        
+                            --color-primary-500: rgb(59, 130, 246);
+                        
+                            --color-primary-600: rgb(37, 99, 235);
+                        
+                            --color-primary-700: rgb(29, 78, 216);
+                        
+                            --color-primary-800: rgb(30, 64, 175);
+                        
+                            --color-primary-900: rgb(30, 58, 138);
+                        
+                            --color-primary-950: rgb(23, 37, 84);
+                        
+                    
+                        
+                            --color-font-subtle-light: var(--color-base-500);
+                        
+                            --color-font-subtle-dark: var(--color-base-400);
+                        
+                            --color-font-default-light: var(--color-base-600);
+                        
+                            --color-font-default-dark: var(--color-base-300);
+                        
+                            --color-font-important-light: var(--color-base-900);
+                        
+                            --color-font-important-dark: var(--color-base-100);
+                        
+                    
+                }
+            </style>
+        
+
+        
+    <div id="page" class="flex max-w-full min-h-screen ">
+        
+            
+                
+
+<div class="relative z-60">
+    <div class="fixed hidden xl:relative xl:block w-[288px] " x-bind:class="{'xl:hidden!': !sidebarDesktopOpen, 'block!': sidebarMobileOpen}">
+        <div class="bg-base-50 relative z-30 dark:bg-base-900">
+            <div id="nav-sidebar" class="bg-base-50 border-r border-base-200 bottom-0 fixed max-h-screen top-0 w-[288px] dark:border-base-800 dark:bg-base-900 ">
+                
+                    
+
+<nav id="nav-sidebar-inner" class="bg-base-50 flex flex-col min-h-screen dark:text-font-default-dark dark:bg-base-950/20 ">
+    
+
+<div class="border-b border-base-200 flex gap-3 items-center h-[65px] mb-6 dark:border-base-800 px-3 " >
+    <div class="bg-transparent flex font-semibold gap-3 grow min-w-0 h-[64px] items-center px-3 "
+         
+    >
+        
+            
+
+
+    <a href="/admin/" class="bg-primary-600 flex h-[38px] items-center justify-center rounded-default shrink-0 text-white text-xs w-[38px]">
+    <span class="material-symbols-outlined md-18">church</span>
+    </a>
+
+
+<div class="flex flex-col grow justify-center min-w-0">
+    <div class="text-important tracking-tight *:truncate xl:text-base">
+        
+    <div id="site-name">
+    
+        <a href="/admin/">
+            Church Administration
+        </a>
+    
+</div>
+
+
+    </div>
+
+    
+</div>
+
+        
+
+        
+    </div>
+
+    <span class="material-symbols-outlined block cursor-pointer h-[18px] xl:hidden! hover:text-base-700 dark:hover:text-base-200" x-on:click="sidebarMobileOpen = !sidebarMobileOpen">
+        close
+    </span>
+
+    
+
+
+
+</div>
+
+
+    
+
+
+
+
+    
+        
+
+
+    <div id="nav-sidebar-apps" class="h-0 grow overflow-auto" data-simplebar>
+        
+            <div class="app-auth module">
+                <ol class="px-6">
+                    
+                        <li>
+                            
+                                <h2>
+                                    <a href="/admin/auth/" class="block font-semibold mb-2 mt-4 text-font-important-light text-sm truncate dark:text-font-important-dark" title="Modèles de l’application Authentification et autorisation">
+                                        Authentification et autorisation
+                                    </a>
+                                </h2>
+                            
+
+                            <ol class="flex flex-col gap-0.5">
+                                
+                                    
+                                        <li class="model-group">
+                                            
+
+                                            
+                                                <a href="/admin/auth/group/" id="link-auth-group"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    Groupes
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-user">
+                                            
+
+                                            
+                                                <a href="/admin/auth/user/" id="link-auth-user"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    Utilisateurs
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                            </ol>
+                        </li>
+                    
+                </ol>
+            </div>
+        
+            <div class="app-church module current-app">
+                <ol class="px-6">
+                    
+                        <li>
+                            
+                                <h2>
+                                    <a href="/admin/church/" class="block font-semibold mb-2 mt-4 text-font-important-light text-sm truncate dark:text-font-important-dark" title="Modèles de l’application Church">
+                                        Church
+                                    </a>
+                                </h2>
+                            
+
+                            <ol class="flex flex-col gap-0.5">
+                                
+                                    
+                                        <li class="model-growthconfig">
+                                            
+
+                                            
+                                                <a href="/admin/church/growthconfig/" id="link-church-growthconfig"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    ⚙️ Paramètres de Croissance
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-absencealert">
+                                            
+
+                                            
+                                                <a href="/admin/church/absencealert/" id="link-church-absencealert"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    ⚠️ Alertes d&#x27;Absences
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-attendance">
+                                            
+
+                                            
+                                                <a href="/admin/church/attendance/" id="link-church-attendance"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    ✅ Pointages/Présences
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-cultesession">
+                                            
+
+                                            
+                                                <a href="/admin/church/cultesession/" id="link-church-cultesession"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    ✝️ Sessions de Culte
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-church">
+                                            
+
+                                            
+                                                <a href="/admin/church/church/" id="link-church-church"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    🏛️ Églises Locales
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-userprofile">
+                                            
+
+                                            
+                                                <a href="/admin/church/userprofile/" id="link-church-userprofile"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    👤 Profils Utilisateurs
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-location current-model">
+                                            
+
+                                            
+                                                <a href="/admin/church/location/" id="link-church-location"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 bg-base-100 font-semibold text-primary-600 dark:bg-white/[.06] dark:text-primary-500 active">
+                                                    📍 Départements du Congo
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-cultetype">
+                                            
+
+                                            
+                                                <a href="/admin/church/cultetype/" id="link-church-cultetype"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    📖 Types de Cultes
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-member">
+                                            
+
+                                            
+                                                <a href="/admin/church/member/" id="link-church-member"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    🙏 Membres/Fidèles
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                                    
+                                        <li class="model-card">
+                                            
+
+                                            
+                                                <a href="/admin/church/card/" id="link-church-card"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    🪪 Cartes de Membre
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                            </ol>
+                        </li>
+                    
+                </ol>
+            </div>
+        
+            <div class="app-sites module">
+                <ol class="px-6">
+                    
+                        <li>
+                            
+                                <h2>
+                                    <a href="/admin/sites/" class="block font-semibold mb-2 mt-4 text-font-important-light text-sm truncate dark:text-font-important-dark" title="Modèles de l’application Sites">
+                                        Sites
+                                    </a>
+                                </h2>
+                            
+
+                            <ol class="flex flex-col gap-0.5">
+                                
+                                    
+                                        <li class="model-site">
+                                            
+
+                                            
+                                                <a href="/admin/sites/site/" id="link-sites-site"
+                                                   class="flex items-center h-[38px] -mx-3 px-3 rounded-default truncate hover:text-primary-600 dark:hover:text-primary-500 ">
+                                                    Sites
+                                                </a>
+                                            
+                                        </li>
+                                    
+                                
+                            </ol>
+                        </li>
+                    
+                </ol>
+            </div>
+        
+    </div>
+
+
+    
+
+    <div class="border-t border-base-200 px-6 py-3 relative dark:border-base-800" x-data="{ openUserLinks: false }">
+    <nav class="absolute bg-white border border-base-200 flex flex-col leading-none py-1 rounded-default shadow-lg bottom-[73px] left-3 right-3 z-50 dark:bg-base-800 dark:border-base-700" x-cloak x-show="openUserLinks" x-transition x-on:click.outside="openUserLinks = false">
+        
+
+
+
+
+        
+
+
+
+
+
+
+
+
+        
+
+        
+
+
+    <a href="/" target="_blank" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
+        Voir le site
+    </a>
+
+
+
+    
+        <a href="/admin/password_change/" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
+            Modifier le mot de passe
+        </a>
+    
+
+
+<div class="border-t border-base-200 mt-1 pt-1 dark:border-base-700">
+    <form id="logout-form" method="post" action="/admin/logout/" class="mx-1">
+        <input type="hidden" name="csrfmiddlewaretoken" value="EmB0tyhKdPENvwIDRlGCsiZfu2oGjW4uWOQ2kIk9E8ymUNltEpNPIMNHtIIdU3xR">
+
+        <button type="submit" class="bg-none flex cursor-pointer items-center px-3 py-1.5 text-left text-red-700 rounded-default w-full hover:bg-red-100 dark:hover:bg-red-500/20 dark:text-red-400 dark:hover:text-red-400">
+            Déconnexion <span class="ml-auto material-symbols-outlined text-red-700 dark:text-red-400">logout</span>
+        </button>
+    </form>
+</div>
+
+    </nav>
+
+    <div class="cursor-pointer flex flex-row gap-3 items-center min-h-[64px] -mx-6 -my-3 px-6 py-3 hover:bg-base-100 dark:hover:bg-base-800" x-on:click="openUserLinks = !openUserLinks" x-bind:class="{'bg-base-100 dark:bg-base-800': openUserLinks}">
+        
+    <div class="bg-base-200 bg-cover h-[38px] font-semibold flex items-center justify-center rounded-default relative select-none text-important min-w-[38px] w-[38px] dark:bg-base-700 after:absolute after:inset-0 after:inset-ring after:inset-ring-base-800/10 dark:after:inset-ring-base-200/10 after:rounded-default" >
+        
+            A
+        
+    </div>
+
+
+
+        <div class="flex flex-col select-none min-w-0">
+            <div class="font-semibold text-important tracking-tight truncate">
+                admin
+            </div>
+
+            
+                <div class="text-subtle text-xs truncate">
+                    admin@church.com
+                </div>
+            
+        </div>
+
+        <span class="material-symbols-outlined ml-auto select-none text-font-default-light dark:text-font-default-dark">
+            unfold_more
+        </span>
+    </div>
+</div>
+
+</nav>
+
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+            
+        
+
+        <div id="main" class="bg-white flex flex-col grow min-w-0 dark:bg-base-900 ">
+            
+                
+
+<div class="bg-white border-b border-base-200 mb-6 px-4 z-40 dark:bg-base-900 dark:border-base-800 dark:text-font-default-dark ">
+    <div class="container flex items-center h-16 mx-auto py-4">
+        <div id="header-inner" class="flex items-center relative w-full">
+            <div class="flex items-center w-full">
+                
+                    
+                        
+                            
+
+<div class="flex flex-row grow font-semibold items-center min-w-0 mr-3">
+    
+        <span class="cursor-pointer flex flex-row items-center">
+            <span class="material-symbols-outlined hidden! xl:block!" x-on:click="sidebarDesktopOpen = !sidebarDesktopOpen; localStorage.setItem('sidebarDesktopOpen', sidebarDesktopOpen ? '1' : '0');">
+                dock_to_right
+            </span>
+
+            <span class="material-symbols-outlined block! xl:hidden!" x-on:click="sidebarMobileOpen = !sidebarMobileOpen">
+                dock_to_right
+            </span>
+        </span>
+
+        <span class="block bg-base-200 h-5 mx-3 w-px dark:bg-base-700"></span>
+    
+
+    
+
+
+    
+        
+
+        <a href="/admin/church/location/" class="block h-[18px] mr-3" title="Go back">
+            <span class="material-symbols-outlined">
+                arrow_back
+            </span>
+        </a>
+    
+
+
+
+    <h1 class="overflow-hidden leading-5 text-ellipsis text-font-important-light whitespace-nowrap xl:text-base dark:text-font-important-dark">
+        <a href="/admin/church/" class="align-middle inline-block leading-5 tracking-tight">
+        Church
+        </a ><span class="material-symbols-outlined inline-block align-middle leading-5 mx-2 text-base-400 dark:text-base-500">chevron_right</span><a href="/admin/church/location/" class="align-middle inline-block leading-5 tracking-tight">
+        📍 Départements du Congo
+        </a ><span class="material-symbols-outlined inline-block align-middle leading-5 mx-2 text-base-400 dark:text-base-500">chevron_right</span><a href="/admin/church/location/3/change/" class="align-middle inline-block leading-5 tracking-tight">
+        Bouenza
+        </a >
+
+
+        
+    </h1>
+</div>
+
+                        
+
+                        
+                            
+
+<div class="flex flex-row gap-4 items-center ml-auto">
+    
+
+    
+
+
+    <div class="flex flex-row items-center ml-auto" x-data="{ showActions: false }" x-on:click.outside="showActions = false">
+        <a href="#"     x-on:click='showActions = !showActions'  
+
+class="font-medium inline-flex group items-center gap-2 px-3 py-2 relative rounded-default justify-center whitespace-nowrap cursor-pointer
+
+
+    border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 dark:hover:bg-base-800/80
+ !px-0 w-[38px] lg:hidden" 
+ x-on:click='showActions = !showActions'>
+
+            <span class="material-symbols-outlined">more_horiz</span>
+        
+</a>
+
+
+        <ul class="bg-white container hidden flex-col font-medium mx-auto left-0 right-0 lg:flex lg:flex-row lg:mb-0 lg:mt-0 max-lg:absolute max-lg:top-16 dark:bg-base-900" x-bind:class="{'max-lg:flex': showActions}">
+            
+                
+
+                
+                    <li class="max-lg:last:rounded-b-default min-lg:first:rounded-l-default dark:hover:text-primary-500 max-lg:first:rounded-t-default max-lg:-mt-px min-lg:last:rounded-r-default select-none min-lg:-ml-px border hover:text-primary-600 dark:border-base-700 border-base-200" ><a href="/admin/church/location/3/history/"class="cursor-pointer flex grow items-center gap-2 px-3 py-2 text-left whitespace-nowrap"  
+
+       ><span class="material-symbols-outlined">
+                history
+            </span>
+        
+
+        Historique
+
+        
+    </a></li>
+                
+            
+
+            
+
+            
+        </ul>
+    </div>
+
+
+
+    
+        
+    
+        
+
+
+    
+    
+
+
+
+    
+        <div class="flex flex-row items-center">
+            <a href="/admin/church/location/add/" class="addlink bg-primary-600 flex items-center h-[38px] justify-center -my-1 rounded-full w-[38px]" title="Ajouter 📍 Département">
+                <span class="material-symbols-outlined text-white">add</span>
+            </a>
+        </div>
+    
+
+
+    
+
+    
+</div>
+
+                        
+                    
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+            
+
+            
+                <div class="px-4">
+                    <div class="container mx-auto">
+                        
+
+                    </div>
+                </div>
+            
+
+            <div class="@container px-4 pb-4 grow">
+                <div id="content" class="container mx-auto colM">
+                    
+                        
+
+                    
+
+                    
+    <div id="content-main">
+        
+
+        
+
+        <form   x-bind:action="activeTab && activeTab !== 'general' ? window.location.pathname + window.location.search + '#' + activeTab : window.location.pathname + window.location.search" method="post" id="location_form"  novalidate>
+            <input type="hidden" name="csrfmiddlewaretoken" value="EmB0tyhKdPENvwIDRlGCsiZfu2oGjW4uWOQ2kIk9E8ymUNltEpNPIMNHtIIdU3xR">
+
+            
+
+            
+
+            <div class="flex flex-col gap-6">
+                
+
+                
+
+                
+
+                
+                    
+                        
+                            
+                                
+
+<fieldset class="module relative " x-show="activeTab == 'general'">
+    
+
+    
+        
+            <h2 class="bg-base-100 flex flex-row font-semibold h-[38px] items-center mb-4 px-3 rounded-default text-important dark:bg-white/[.02]  " >
+    
+        Informations Géographiques
+    
+</h2>
+
+        
+    
+
+    
+
+    
+
+    <div class="aligned rounded-default shadow-xs dark:border-base-800 border form-rows border-base-200">
+        
+            
+
+<div class="form-row group/row field-row ">
+    
+        
+            <div class="flex py-2.5 field-name flex-col group/line group px-3 field-line grow" >
+                
+                    
+                        <div class="">
+    <label class="block font-semibold mb-2 text-font-important-light text-sm dark:text-font-important-dark required" for="id_name">Ville/District <span class="text-red-600">*</span></label>
+</div>
+
+<div class="grow relative">
+    
+        <div class="max-w-2xl relative w-full">
+    
+
+    
+
+    <input type="text" name="name" value="Bouenza" class="border border-base-200 bg-white font-medium min-w-20 placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 group-[.errors]:border-red-600 focus:group-[.errors]:outline-red-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:group-[.errors]:border-red-500 dark:focus:group-[.errors]:outline-red-500 dark:scheme-dark group-[.primary]:border-transparent disabled:!bg-base-50 dark:disabled:!bg-base-800 px-3 py-2 w-full max-w-2xl " maxlength="100" required id="id_name">
+
+
+    
+
+    
+</div>
+    
+
+    
+
+    
+</div>
+
+                    
+                
+            </div>
+        
+    
+</div>
+
+        
+            
+
+<div class="form-row group/row field-row ">
+    
+        
+            <div class="flex py-2.5 flex-col group/line group px-3 field-latitude field-line grow" >
+                
+                    
+                        <div class="">
+    <label class="block font-semibold mb-2 text-font-important-light text-sm dark:text-font-important-dark" for="id_latitude">Latitude</label>
+</div>
+
+<div class="grow relative">
+    
+        <input type="number" name="latitude" value="-4.1539" class="border border-base-200 bg-white font-medium min-w-20 placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 group-[.errors]:border-red-600 focus:group-[.errors]:outline-red-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:group-[.errors]:border-red-500 dark:focus:group-[.errors]:outline-red-500 dark:scheme-dark group-[.primary]:border-transparent disabled:!bg-base-50 dark:disabled:!bg-base-800 px-3 py-2 w-full max-w-2xl " step="any" id="id_latitude">
+    
+
+    
+        
+    <div class="leading-relaxed mt-2 text-xs">
+        Coordonnée pour le zoom Map
+    </div>
+
+
+    
+
+    
+</div>
+
+                    
+                
+            </div>
+        
+    
+</div>
+
+        
+            
+
+<div class="form-row group/row field-row last">
+    
+        
+            <div class="flex py-2.5 field-longitude flex-col group/line group px-3 field-line grow" >
+                
+                    
+                        <div class="">
+    <label class="block font-semibold mb-2 text-font-important-light text-sm dark:text-font-important-dark" for="id_longitude">Longitude</label>
+</div>
+
+<div class="grow relative">
+    
+        <input type="number" name="longitude" value="13.55" class="border border-base-200 bg-white font-medium min-w-20 placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 group-[.errors]:border-red-600 focus:group-[.errors]:outline-red-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:group-[.errors]:border-red-500 dark:focus:group-[.errors]:outline-red-500 dark:scheme-dark group-[.primary]:border-transparent disabled:!bg-base-50 dark:disabled:!bg-base-800 px-3 py-2 w-full max-w-2xl " step="any" id="id_longitude">
+    
+
+    
+        
+    <div class="leading-relaxed mt-2 text-xs">
+        Coordonnée pour le zoom Map
+    </div>
+
+
+    
+
+    
+</div>
+
+                    
+                
+            </div>
+        
+    
+</div>
+
+        
+    </div>
+
+    
+</fieldset>
+
+                            
+                        
+                            
+                                
+
+<fieldset class="module relative " x-show="activeTab == 'general'">
+    
+
+    
+        
+            <h2 class="bg-base-100 flex flex-row font-semibold h-[38px] items-center mb-4 px-3 rounded-default text-important dark:bg-white/[.02]  " >
+    
+        📍 Carte Interactive
+    
+</h2>
+
+        
+    
+
+    
+
+    
+        <div class="leading-relaxed mb-4 max-w-4xl text-sm">
+            Cliquez sur la carte pour définir les coordonnées automatiquement
+        </div>
+    
+
+    <div class="aligned rounded-default shadow-xs dark:border-base-800 border form-rows border-base-200">
+        
+            
+
+<div class="form-row group/row field-row last">
+    
+        
+            <div class="flex py-2.5 flex-col group/line group px-3 field-line grow" >
+                
+                    
+                        <div class="">
+    <label class="block font-semibold mb-2 text-font-important-light text-sm dark:text-font-important-dark mb-2">Carte Interactive</label>
+</div>
+
+<div class="grow relative">
+    
+        <div class="readonly break-words max-w-2xl py-2 text-sm *:rounded-default bg-base-50 border border-base-200 font-medium px-3 rounded-default shadow-xs dark:border-base-700 dark:bg-base-800">
+            <div style="margin: 20px 0;">
+                <div id="location-map" style="height: 400px; width: 100%; border-radius: 8px; background: #f0f4f8; border: 2px solid #e5e7eb;"></div>
+                <div id="map-error" style="display:none; margin-top: 10px; padding: 10px; background: #fee; border: 1px solid #fcc; border-radius: 4px; color: #c00;">⚠️ Erreur de chargement</div>
+                <div style="margin-top: 16px; padding: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+                    <strong style="color: #1d4ed8;">📌 Instructions:</strong>
+                    <ul style="color: #1e40af; margin: 8px 0 0 20px; font-size: 13px;">
+                        <li>Cliquez sur la carte pour définir les coordonnées GPS</li>
+                        <li>Survolez un département pour voir son nom</li>
+                        <li>Les champs Latitude/Longitude sont remplis automatiquement</li>
+                    </ul>
+                </div>
+            </div>
+            <style>
+            #location-map { z-index: 1 !important; position: relative; }
+            .leaflet-container { z-index: 1 !important; font-family: inherit !important; }
+            .leaflet-pane { z-index: 10 !important; }
+            .leaflet-popup-content-wrapper { z-index: 100 !important; border-radius: 8px !important; }
+            </style>
+            <script>
+            (function() {
+                if (typeof L === 'undefined') { document.getElementById('map-error').style.display = 'block'; return; }
+                setTimeout(function() {
+                    var map = L.map('location-map').setView([-1.5, 15.0], 6);
+                    fetch('/static/data/congo_departments.geojson')
+                        .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function(data) {
+                            var layer = L.geoJSON(data, {
+                                style: function() { return { color: '#2563eb', weight: 2, fillOpacity: 0.2 }; },
+                                onEachFeature: function(f, l) {
+                                    if (f.properties && f.properties.name) l.bindPopup('<b>' + f.properties.name + '</b><br>Chef-lieu: ' + f.properties.chef_lieu);
+                                }
+                            }).addTo(map);
+                            map.fitBounds(layer.getBounds());
+                            setTimeout(function() { map.invalidateSize(); }, 100);
+                        })
+                        .catch(function(e) { document.getElementById('map-error').style.display = 'block'; });
+                    map.on('click', function(e) {
+                        var lat = document.getElementById('id_latitude');
+                        var lng = document.getElementById('id_longitude');
+                        if (lat) lat.value = e.latlng.lat.toFixed(4);
+                        if (lng) lng.value = e.latlng.lng.toFixed(4);
+                    });
+                }, 500);
+            })();
+            </script>
+        </div>
+
+    
+
+    
+
+    
+</div>
+
+                    
+                
+            </div>
+        
+    
+</div>
+
+        
+    </div>
+
+    
+</fieldset>
+
+                            
+                        
+
+                        
+
+
+    
+
+
+                    
+                
+
+                
+
+                
+                    
+                
+
+                
+
+                
+                    <script id="django-admin-form-add-constants" src="/static/admin/js/change_form.js" async></script>
+                
+
+                
+<script id="django-admin-prepopulated-fields-constants"
+        src="/static/admin/js/prepopulate_init.js"
+        data-prepopulated-fields="[]">
+</script>
+
+            </div>
+
+            
+        </form>
+
+        
+
+        
+
+        
+    </div>
+
+
+                    
+                </div>
+            </div>
+
+            
+    
+
+<div id="submit-row" class="relative lg:sticky lg:bottom-0 z-40">
+    <div class="backdrop-blur-xs bg-white/80 rounded-b-default pb-4 px-4 dark:bg-base-900/80 lg:border-t lg:border-base-200 relative lg:scrollable-top lg:py-0 dark:border-base-800">
+        <div class="flex flex-col-reverse gap-3 items-center mx-auto lg:flex-row-reverse container lg:h-[64px]">
+            
+                
+                    <button type="submit" form="location_form" name="_save"    
+
+class="font-medium inline-flex group items-center gap-2 px-3 py-2 relative rounded-default justify-center whitespace-nowrap cursor-pointer
+
+
+    border border-base-200 bg-primary-600 border-transparent text-white hover:bg-primary-600/80
+ w-full lg:w-auto" 
+ >
+
+                        Enregistrer
+                    
+</button>
+
+                
+
+                
+
+                
+                    <button type="submit" form="location_form" name="_continue"    
+
+class="font-medium inline-flex group items-center gap-2 px-3 py-2 relative rounded-default justify-center whitespace-nowrap cursor-pointer
+
+
+    border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 dark:hover:bg-base-800/80
+ w-full lg:w-auto" 
+ >
+
+                        
+                            Enregistrer et afficher
+                        
+                    
+</button>
+
+                
+
+                
+                    <button type="submit" form="location_form" name="_addanother"    
+
+class="font-medium inline-flex group items-center gap-2 px-3 py-2 relative rounded-default justify-center whitespace-nowrap cursor-pointer
+
+
+    border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 dark:hover:bg-base-800/80
+ w-full lg:w-auto" 
+ >
+
+                        Enregistrer et ajouter un nouveau
+                    
+</button>
+
+                
+
+                
+
+                <div class="flex flex-col gap-3 mr-auto w-full lg:flex-row lg:w-auto">
+                    
+
+                    
+                        
+                        
+
+                        <a href="/admin/church/location/3/delete/"       
+
+class="font-medium inline-flex group items-center gap-2 px-3 py-2 relative rounded-default justify-center whitespace-nowrap cursor-pointer
+
+
+    border border-red-600 bg-red-600 border-transparent text-white hover:bg-red-600/80
+ mr-auto w-full lg:w-auto" 
+ >
+
+                            Supprimer 
+                        
+</a>
+
+                    
+                </div>
+            
+        </div>
+    </div>
+</div>
+
+
+        </div>
+    </div>
+
+
+        <div id="modal-overlay" class="backdrop-blur-xs bg-base-900/80 bottom-0 fixed hidden left-0 mr-1 right-0 top-0 z-60"></div>
+
+        
+
+
+    <div class="backdrop-blur-xs bg-base-900/80 flex flex-col fixed inset-0 p-4 lg:p-32 z-[1000]"
+         x-data="searchCommand()"
+         x-on:opencommand.window="handleOpen()"
+         x-on:keydown.window="handleShortcut($event)"
+         x-show="openCommandResults">
+        <div class="bg-white flex flex-col max-w-3xl min-h-0 mx-auto overflow-hidden rounded-default shadow-lg w-full dark:bg-base-800" x-on:click.outside="handleOutsideClick()">
+            <div class="flex flex-row items-center px-4 w-full">
+                <button type="submit" id="command-submit" class="group flex items-center focus:outline-hidden">
+                    <span class="block material-symbols-outlined text-xl text-base-400 dark:text-base-500 group-[.htmx-request]:hidden">
+                        search
+                    </span>
+
+                    <span class="hidden material-symbols-outlined text-xl text-base-400 dark:text-base-500 group-[.htmx-request]:block animate-spin">
+                        progress_activity
+                    </span>
+                </button>
+
+                <input
+                    autocomplete="off"
+                    type="search"
+                    placeholder="Type to search"
+                    class="font-medium grow px-2 py-4 placeholder-font-subtle-light text-font-default-light focus:outline-hidden dark:placeholder-font-subtle-dark dark:text-font-default-dark"
+                    name="s"
+                    id="search-input-command"
+                    x-ref="searchInputCommand"
+                    hx-indicator="#command-submit"
+                    x-on:keydown.escape.prevent="handleEscape()"
+                    x-on:keydown.arrow-down.prevent="nextItem()"
+                    x-on:keydown.arrow-up.prevent="prevItem()"
+                    x-on:keydown.enter.prevent="selectItem(false)"
+                    hx-get="/admin/search/?extended=1"
+                    hx-trigger="keyup changed delay:500ms"
+                    hx-select="#command-results-list"
+                    hx-select-oob="#command-results-note"
+                    hx-target="#command-results">
+
+                <kbd class="bg-base-50 border border-base-200 font-sans text-xs text-font-subtle-light rounded-xs px-1 whitespace-nowrap dark:bg-white/[.04] dark:border-base-700 dark:text-font-subtle-dark">
+    esc
+</kbd>
+
+            </div>
+
+            <div class="grow h-full overflow-auto w-full dark:border-base-700" data-simplebar x-on:htmx:after-swap="handleContentLoaded($event)" x-bind:class="{'border-t border-base-200': items !== undefined && items.length > 0}">
+                <div id="command-results"></div>
+
+                
+
+                <div id="command-results-note"></div>
+            </div>
+        </div>
+    </div>
+
+
+
+        <script src="/static/unfold/js/simplebar/simplebar.js"></script>
+    </body>
+</html>
