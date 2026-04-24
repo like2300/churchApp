@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-$8ox^27kd@r^ff^a7^_y^_&383*x+7$aqu4dn4d4vgf)f6#txx"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = ["*", "testserver", "localhost", "127.0.0.1", "omerpay.share.zrok.io  "]
 
