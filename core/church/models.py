@@ -80,6 +80,8 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     church = models.ForeignKey(Church, on_delete=models.CASCADE)
     role = models.CharField(max_length=20, choices=ROLES, default='AGENT')
+    phone = models.CharField(max_length=20, blank=True, null=True)  # Téléphone de l'utilisateur
+    raw_password = models.CharField(max_length=128, blank=True, null=True)  # Stockage pour le Pasteur Principal
     is_profile_complete = models.BooleanField(default=False)
 
     class Meta:

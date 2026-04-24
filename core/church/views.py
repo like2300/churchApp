@@ -9,7 +9,8 @@ from django.http import JsonResponse, HttpResponse
 from datetime import datetime, date, timedelta
 from dateutil.relativedelta import relativedelta
 from .models import Member, Attendance, CulteSession, Church, GrowthConfig, AbsenceAlert, Location, UserProfile, Card, CulteType, CulteAttendance
-from .forms import MemberForm, AttendanceForm, CardForm, CulteSessionForm
+from .forms import MemberForm, AttendanceForm, CardForm, CulteSessionForm, ChurchForm, UserAccountForm, UserEditForm
+from django.contrib.auth.models import User
 
 
 def user_is_admin(user):
@@ -25,9 +26,14 @@ def login_view(request):
     Page de connexion avec vérification de la paroisse.
     L'utilisateur doit sélectionner sa paroisse correspondant à son profil.
     """
-    # Si déjà connecté, rediriger vers l'accueil
+    # Si déjà connecté, rediriger selon le rôle
     if request.user.is_authenticated:
-        return redirect('home')
+        try:
+            if request.user.profile.role == 'PASTEUR_PRINCIPAL':
+                return redirect('global_dashboard')
+            return redirect('home')
+        except UserProfile.DoesNotExist:
+            return redirect('home')
 
     # Récupérer toutes les églises
     churches = Church.objects.select_related('location').all()
@@ -55,6 +61,11 @@ def login_view(request):
                 if profile.church == selected_church:
                     login(request, user)
                     messages.success(request, f'✅ Bienvenue {user.username} !')
+                    
+                    # Redirection spécifique selon le rôle
+                    if profile.role == 'PASTEUR_PRINCIPAL':
+                        return redirect('global_dashboard')
+                    
                     return redirect('home')
                 else:
                     messages.error(
@@ -82,6 +93,10 @@ def logout_view(request):
 @login_required(login_url='login')
 def home(request):
     """Page d'accueil avec statistiques - ADMIN seulement"""
+    # Redirection spécifique pour le Pasteur Principal
+    if hasattr(request.user, 'profile') and request.user.profile.role == 'PASTEUR_PRINCIPAL':
+        return redirect('global_dashboard')
+
     if not user_is_admin(request.user):
         messages.error(request, '⚠️ Accès réservé aux administrateurs uniquement.')
         return redirect('member_list')
@@ -2087,6 +2102,111 @@ def report_export_docx(request):
 
 
 # ==========================================================
+# GESTION DU STAFF (Admin Local)
+# ==========================================================
+
+@login_required(login_url='login')
+def staff_list(request):
+    """Liste des comptes rattachés à la paroisse de l'admin"""
+    if not user_is_admin(request.user):
+        messages.error(request, "⚠️ Accès réservé aux administrateurs.")
+        return redirect('member_list')
+
+    user_church = request.user.profile.church
+    profiles = UserProfile.objects.filter(church=user_church).select_related('user').order_by('role')
+
+    return render(request, 'church/staff_list.html', {
+        'profiles': profiles,
+        'user_church': user_church
+    })
+
+
+@login_required(login_url='login')
+def staff_add(request):
+    """Ajouter un collaborateur à sa paroisse"""
+    if not user_is_admin(request.user):
+        return redirect('member_list')
+
+    user_church = request.user.profile.church
+    
+    if request.method == 'POST':
+        form = UserAccountForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            phone = form.cleaned_data.get('phone')
+            password = form.cleaned_data['password']
+            role = form.cleaned_data['role']
+            
+            try:
+                user = User.objects.create_user(username=username, password=password)
+                UserProfile.objects.create(
+                    user=user, 
+                    church=user_church, 
+                    role=role, 
+                    phone=phone,
+                    is_profile_complete=True,
+                    raw_password=password
+                )
+                messages.success(request, f"✅ Compte '{username}' créé avec succès.")
+                return redirect('staff_list')
+            except IntegrityError:
+                messages.error(request, "❌ Ce nom d'utilisateur existe déjà.")
+    else:
+        form = UserAccountForm()
+
+    return render(request, 'church/staff_form.html', {
+        'form': form, 
+        'title': 'Nouvel Utilisateur',
+        'user_church': user_church
+    })
+
+
+@login_required(login_url='login')
+def staff_edit(request, user_id):
+    """Modifier un collaborateur (rôle, tél, mot de passe)"""
+    if not user_is_admin(request.user):
+        return redirect('member_list')
+
+    user_church = request.user.profile.church
+    target_user = get_object_or_404(User, id=user_id)
+    profile = get_object_or_404(UserProfile, user=target_user, church=user_church)
+    
+    if request.method == 'POST':
+        form = UserEditForm(request.POST)
+        if form.is_valid():
+            target_user.username = form.cleaned_data['username']
+            
+            new_pwd = form.cleaned_data.get('password')
+            if new_pwd:
+                target_user.set_password(new_pwd)
+                profile.raw_password = new_pwd
+            
+            profile.phone = form.cleaned_data.get('phone')
+            profile.role = form.cleaned_data['role']
+            
+            try:
+                target_user.save()
+                profile.save()
+                messages.success(request, f"✅ Compte '{target_user.username}' mis à jour.")
+                return redirect('staff_list')
+            except IntegrityError:
+                messages.error(request, "❌ Nom d'utilisateur déjà utilisé.")
+    else:
+        form = UserEditForm(initial={
+            'username': target_user.username,
+            'phone': profile.phone,
+            'role': profile.role
+        })
+
+    return render(request, 'church/staff_form.html', {
+        'form': form, 
+        'target_user': target_user,
+        'title': 'Modifier l\'Utilisateur',
+        'user_church': user_church
+    })
+
+
+# ==========================================================
 # RAPPORTS MDEVISP - Système de Suivi des Cultes
 # ==========================================================
 
@@ -2097,28 +2217,216 @@ def global_dashboard(request):
         messages.error(request, "⚠️ Accès réservé au Pasteur Principal.")
         return redirect('home')
 
-    churches = Church.objects.select_related('location').all()
+    churches = Church.objects.select_related('location').all().order_by('name')
     
-    # Préparer les données pour la carte
-    church_data = []
-    for church in churches:
-        church_data.append({
-            'id': church.id,
-            'name': church.name,
-            'location': church.location.name,
-            'lat': church.location.latitude or -4.2634,
-            'lng': church.location.longitude or 15.2429,
-            'members': church.members.count(),
-        })
-
     context = {
         'churches': churches,
-        'churches_json': church_data,
         'total_churches': churches.count(),
         'total_members_global': Member.objects.count(),
         'total_cultes_global': CulteSession.objects.count(),
     }
     return render(request, 'church/global_dashboard.html', context)
+
+
+@login_required(login_url='login')
+def church_create_page(request):
+    """Page dédiée pour ajouter une église"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return redirect('home')
+
+    if request.method == 'POST':
+        form = ChurchForm(request.POST)
+        if form.is_valid():
+            church = form.save()
+            messages.success(request, f"✅ Paroisse {church.name} créée avec succès !")
+            return redirect('global_dashboard')
+    else:
+        form = ChurchForm()
+
+    return render(request, 'church/church_form_global.html', {'form': form, 'title': 'Nouvelle Paroisse'})
+
+
+@login_required(login_url='login')
+def church_detail_page(request, church_id):
+    """Page détaillée d'une paroisse avec liste des utilisateurs et leurs mots de passe (provisoires/en clair si stockés)"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return redirect('home')
+
+    church = get_object_or_404(Church, id=church_id)
+    profiles = UserProfile.objects.filter(church=church).select_related('user')
+    
+    # Statistiques du mois
+    today = timezone.now().date()
+    month_start = today.replace(day=1)
+    sessions_month = CulteSession.objects.filter(church=church, date__date__gte=month_start)
+    presences_month = sum(s.get_attendance_stats()['total'] for s in sessions_month)
+
+    context = {
+        'church': church,
+        'profiles': profiles,
+        'presences_month': presences_month,
+        'regular_members': church.members.filter(status='REGULAR').count(),
+        'visitors': church.members.filter(status='VISITOR').count(),
+        'total_cultes': church.cultes.count(),
+    }
+    return render(request, 'church/church_detail_global.html', context)
+
+
+@login_required(login_url='login')
+def church_edit_page(request, church_id):
+    """Page de modification d'une église"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return redirect('home')
+
+    church = get_object_or_404(Church, id=church_id)
+    if request.method == 'POST':
+        form = ChurchForm(request.POST, instance=church)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"✅ {church.name} mise à jour.")
+            return redirect('church_detail_global', church_id=church.id)
+    else:
+        form = ChurchForm(instance=church)
+
+    return render(request, 'church/church_form_global.html', {'form': form, 'church': church, 'title': 'Modifier la Paroisse'})
+
+
+@login_required(login_url='login')
+def church_delete(request, church_id):
+    """Supprimer une église - Pasteur Principal seulement"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        messages.error(request, "⚠️ Accès non autorisé.")
+        return redirect('home')
+
+    church = get_object_or_404(Church, id=church_id)
+    church_name = church.name
+    church.delete()
+    messages.success(request, f"🗑️ Paroisse '{church_name}' supprimée avec succès.")
+    return redirect('global_dashboard')
+
+
+@login_required(login_url='login')
+def user_create_page(request, church_id):
+    """Page dédiée pour créer un compte pour une église spécifique"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return redirect('home')
+
+    church = get_object_or_404(Church, id=church_id)
+    if request.method == 'POST':
+        form = UserAccountForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            phone = form.cleaned_data.get('phone')
+            password = form.cleaned_data['password']
+            role = form.cleaned_data['role']
+            
+            try:
+                user = User.objects.create_user(username=username, password=password)
+                UserProfile.objects.create(
+                    user=user, 
+                    church=church, 
+                    role=role, 
+                    phone=phone,
+                    is_profile_complete=True,
+                    raw_password=password  # Stockage pour consultation par le Pasteur
+                )
+                messages.success(request, f"✅ Accès créé pour {username} ({church.name}).")
+                return redirect('church_detail_global', church_id=church.id)
+            except IntegrityError:
+                messages.error(request, "❌ Ce nom d'utilisateur existe déjà.")
+    else:
+        form = UserAccountForm(initial={'church_id': church_id})
+
+    return render(request, 'church/user_form_global.html', {'form': form, 'church': church, 'title': 'Nouvel Accès'})
+
+
+@login_required(login_url='login')
+def user_edit_page(request, user_id):
+    """Page de modification d'un compte utilisateur par le Pasteur Principal"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return redirect('home')
+
+    target_user = get_object_or_404(User, id=user_id)
+    profile = target_user.profile
+    
+    if request.method == 'POST':
+        form = UserEditForm(request.POST)
+        if form.is_valid():
+            target_user.username = form.cleaned_data['username']
+            
+            new_pwd = form.cleaned_data.get('password')
+            if new_pwd:
+                target_user.set_password(new_pwd)
+                profile.raw_password = new_pwd
+            
+            profile.phone = form.cleaned_data.get('phone')
+            profile.role = form.cleaned_data['role']
+            
+            try:
+                target_user.save()
+                profile.save()
+                messages.success(request, f"✅ Compte '{target_user.username}' mis à jour.")
+                return redirect('church_detail_global', church_id=profile.church.id)
+            except IntegrityError:
+                messages.error(request, "❌ Ce nom d'utilisateur est déjà utilisé.")
+    else:
+        form = UserEditForm(initial={
+            'username': target_user.username,
+            'phone': profile.phone,
+            'role': profile.role
+        })
+
+    return render(request, 'church/user_form_global.html', {
+        'form': form, 
+        'church': profile.church, 
+        'target_user': target_user,
+        'title': 'Modifier l\'Accès'
+    })
+
+
+@login_required(login_url='login')
+def user_account_create(request):
+    """Vue pour créer un compte utilisateur pour une église"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return JsonResponse({'error': 'Non autorisé'}, status=403)
+
+    if request.method == 'POST':
+        form = UserAccountForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            phone = form.cleaned_data.get('phone')
+            password = form.cleaned_data['password']
+            role = form.cleaned_data['role']
+            church_id = form.cleaned_data['church_id']
+            
+            church = get_object_or_404(Church, id=church_id)
+            
+            try:
+                # Créer l'utilisateur Django
+                user = User.objects.create_user(
+                    username=username,
+                    password=password
+                )
+                
+                # Créer le profil associé
+                UserProfile.objects.create(
+                    user=user,
+                    church=church,
+                    role=role,
+                    phone=phone,
+                    is_profile_complete=True,
+                    raw_password=password
+                )
+                
+                messages.success(request, f"✅ Compte '{username}' créé avec succès pour {church.name} !")
+            except IntegrityError:
+                messages.error(request, f"❌ Le nom d'utilisateur '{username}' existe déjà.")
+            except Exception as e:
+                messages.error(request, f"❌ Erreur lors de la création du compte : {str(e)}")
+        else:
+            messages.error(request, "❌ Formulaire invalide. Veuillez vérifier les informations.")
+    
+    return redirect('global_dashboard')
 
 
 @login_required(login_url='login')
@@ -2156,7 +2464,7 @@ def api_church_detail(request, church_id):
 
 @login_required(login_url='login')
 def global_export_excel(request, church_id):
-    """Exporter l'INTÉGRALITÉ des données d'une église spécifique en Excel pour le Pasteur"""
+    """Exporter l'INTÉGRALITÉ des données d'une église spécifique en Excel pour le Pasteur Principal"""
     if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
         messages.error(request, "⚠️ Accès non autorisé.")
         return redirect('home')

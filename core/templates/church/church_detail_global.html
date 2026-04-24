@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détails {{ church.name }} - Supervision{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-3 mb-2">
+                <a href="{% url 'global_dashboard' %}" class="text-blue-500 hover:text-blue-600 transition">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+                <span class="text-gray-400">/</span>
+                <span class="text-gray-500 font-medium">Paroisse</span>
+            </div>
+            <h1 class="text-4xl font-black tracking-tighter text-gray-900">{{ church.name }}</h1>
+            <p class="text-gray-500 mt-1 flex items-center gap-2">
+                <i class="fas fa-map-marker-alt text-blue-500"></i> Zone {{ church.location.name }}
+            </p>
+        </div>
+
+        <div class="flex gap-3">
+            <a href="{% url 'church_edit' church.id %}" class="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl font-bold text-sm hover:bg-gray-50 transition shadow-sm">
+                <i class="fas fa-edit mr-2"></i> Modifier
+            </a>
+            <a href="{% url 'global_export_excel' church.id %}" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition shadow-lg shadow-emerald-900/20">
+                <i class="fas fa-file-excel mr-2"></i> Export complet
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Membres Actifs</div>
+            <div class="text-3xl font-black text-gray-900">{{ regular_members }}</div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Visiteurs</div>
+            <div class="text-3xl font-black text-gray-900">{{ visitors }}</div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Présences Mois</div>
+            <div class="text-3xl font-black text-blue-600">{{ presences_month }}</div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+            <div class="text-[10px] font-black text-purple-500 uppercase tracking-widest mb-1">Total Cultes</div>
+            <div class="text-3xl font-black text-purple-600">{{ total_cultes }}</div>
+        </div>
+    </div>
+
+    <!-- Gestion des Accès -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+            <div>
+                <h3 class="text-xl font-black text-gray-900">Gestion des Accès</h3>
+                <p class="text-sm text-gray-500">Utilisateurs autorisés à gérer cette paroisse.</p>
+            </div>
+            <a href="{% url 'user_add_global' church.id %}" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition shadow-lg shadow-blue-900/20">
+                <i class="fas fa-user-plus mr-2"></i> Créer un accès
+            </a>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50">
+                        <th class="px-8 py-4">Utilisateur</th>
+                        <th class="px-8 py-4">Rôle</th>
+                        <th class="px-8 py-4">Statut</th>
+                        <th class="px-8 py-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    {% for profile in profiles %}
+                    <tr>
+                        <td class="px-8 py-5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm">
+                                    {{ profile.user.username|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-gray-900">{{ profile.user.username }}</div>
+                                    <div class="text-xs text-gray-500">{{ profile.phone|default:"Aucun numéro" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-8 py-5">
+                            <span class="px-3 py-1 text-[10px] font-bold uppercase rounded-full {% if profile.role == 'ADMIN_CHURCH' %}bg-purple-100 text-purple-700{% else %}bg-green-100 text-green-700{% endif %}">
+                                {{ profile.get_role_display }}
+                            </span>
+                        </td>
+                        <td class="px-8 py-5">
+                            <span class="flex items-center gap-1.5 text-xs font-bold text-green-600">
+                                <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span> Actif
+                            </span>
+                        </td>
+                        <td class="px-8 py-5 text-right">
+                            <div class="flex items-center justify-end gap-3">
+                                <div class="relative group">
+                                    <code id="pwd-{{ profile.id }}" class="bg-gray-100 px-3 py-1.5 rounded-lg text-xs text-gray-400 font-mono transition-all">••••••••</code>
+                                    <button onclick="togglePassword('{{ profile.id }}', '{{ profile.raw_password|default:'Non défini'|escapejs }}')" 
+                                            class="ml-2 p-2 hover:bg-blue-50 text-blue-500 rounded-lg transition-colors"
+                                            title="Voir le mot de passe">
+                                        <i class="fas fa-eye" id="eye-{{ profile.id }}"></i>
+                                    </button>
+                                </div>
+                                <a href="{% url 'user_edit_global' profile.user.id %}" class="p-2 hover:bg-purple-50 text-purple-600 rounded-lg transition-colors" title="Modifier l'utilisateur">
+                                    <i class="fas fa-user-edit"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-8 py-10 text-center text-gray-400 italic">
+                            Aucun utilisateur créé pour cette paroisse.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePassword(id, rawPwd) {
+        const codeElement = document.getElementById(`pwd-${id}`);
+        const eyeIcon = document.getElementById(`eye-${id}`);
+        
+        if (codeElement.innerText === '••••••••') {
+            codeElement.innerText = rawPwd;
+            codeElement.classList.remove('text-gray-400');
+            codeElement.classList.add('text-blue-600', 'font-bold');
+            eyeIcon.classList.remove('fa-eye');
+            eyeIcon.classList.add('fa-eye-slash');
+        } else {
+            codeElement.innerText = '••••••••';
+            codeElement.classList.add('text-gray-400');
+            codeElement.classList.remove('text-blue-600', 'font-bold');
+            eyeIcon.classList.add('fa-eye');
+            eyeIcon.classList.remove('fa-eye-slash');
+        }
+    }
+</script>
+{% endblock %}

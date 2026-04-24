@@ -6,7 +6,13 @@ module.exports = {
     './**/*.py',
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: '#3b82f6',
+        dark: '#0f172a',
+        sidebar: '#050a18',
+      }
+    },
   },
   plugins: [],
 }

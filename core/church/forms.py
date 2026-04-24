@@ -1,5 +1,6 @@
 from django import forms
-from .models import Member, Attendance, CulteSession, Card
+from django.contrib.auth.models import User
+from .models import Member, Attendance, CulteSession, Card, Church, UserProfile
 import re
 
 
@@ -111,3 +112,54 @@ class CardForm(forms.ModelForm):
                 'class': 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
             }),
         }
+
+
+class ChurchForm(forms.ModelForm):
+    class Meta:
+        model = Church
+        fields = ['name', 'location']
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+                'placeholder': "Nom de la nouvelle paroisse"
+            }),
+            'location': forms.Select(attrs={
+                'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl'
+            }),
+        }
+
+
+class UserAccountForm(forms.Form):
+    username = forms.CharField(widget=forms.TextInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+        'placeholder': "Nom d'utilisateur"
+    }))
+    phone = forms.CharField(required=False, widget=forms.TextInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+        'placeholder': "Numéro de téléphone"
+    }))
+    password = forms.CharField(required=True, widget=forms.PasswordInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+        'placeholder': "Mot de passe"
+    }))
+    role = forms.ChoiceField(choices=UserProfile.ROLES[1:], widget=forms.Select(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl'
+    }))
+    church_id = forms.IntegerField(widget=forms.HiddenInput(), required=False)
+
+
+class UserEditForm(forms.Form):
+    username = forms.CharField(widget=forms.TextInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+    }))
+    phone = forms.CharField(required=False, widget=forms.TextInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+        'placeholder': "Numéro de téléphone"
+    }))
+    password = forms.CharField(required=False, widget=forms.PasswordInput(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl',
+        'placeholder': "Laisser vide pour ne pas changer"
+    }))
+    role = forms.ChoiceField(choices=UserProfile.ROLES[1:], widget=forms.Select(attrs={
+        'class': 'w-full bg-white border border-gray-200 p-4 text-sm focus:border-blue-500 focus:ring-0 rounded-xl'
+    }))

@@ -32,8 +32,19 @@ urlpatterns = [
     path('mdevisp/annual/', views.mdevisp_annual_report, name='mdevisp_annual'),
     path('mdevisp/export/', views.mdevisp_export_docx, name='mdevisp_export_docx'),
     
+    # Gestion du Staff (Admin Local)
+    path('staff/', views.staff_list, name='staff_list'),
+    path('staff/add/', views.staff_add, name='staff_add'),
+    path('staff/<int:user_id>/edit/', views.staff_edit, name='staff_edit'),
+
     # Dashboard Global (Pasteur Principal)
     path('dashboard/global/', views.global_dashboard, name='global_dashboard'),
-    path('api/church/<int:church_id>/detail/', views.api_church_detail, name='api_church_detail'),
+    path('dashboard/global/church/add/', views.church_create_page, name='church_add'),
+    path('dashboard/global/church/<int:church_id>/', views.church_detail_page, name='church_detail_global'),
+    path('dashboard/global/church/<int:church_id>/edit/', views.church_edit_page, name='church_edit'),
+    path('dashboard/global/church/<int:church_id>/delete/', views.church_delete, name='church_delete'),
+    path('dashboard/global/church/<int:church_id>/user/add/', views.user_create_page, name='user_add_global'),
+    path('dashboard/global/user/<int:user_id>/edit/', views.user_edit_page, name='user_edit_global'),
+    path('dashboard/global/user/create/', views.user_account_create, name='user_account_create'),
     path('dashboard/global/export/<int:church_id>/', views.global_export_excel, name='global_export_excel'),
 ]

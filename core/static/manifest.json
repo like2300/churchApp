@@ -1,0 +1,23 @@
+{
+    "name": "Dhavant Croissance",
+    "short_name": "Dhavant",
+    "description": "Système de Gestion Intelligente d'Église",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#050a18",
+    "theme_color": "#3b82f6",
+    "icons": [
+        {
+            "src": "/static/images/logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
