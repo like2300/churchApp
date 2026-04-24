@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Supervision Mondiale - Pasteur Principal{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* REPRISE DU MODÈLE LOGIN ET ADAPTATION AU DASHBOARD TABLE */
+    :root {
+        --primary: #3b82f6;
+        --dark-blue: #1e40af;
+        --success: #10b981;
+        --error: #ef4444;
+        --warning: #8f6f38;
+        --radius: 12px;
+        --sidebar-bg: #050a18;
+    }
+
+    /* FORÇAGE DU PLEIN ÉCRAN DANS LE BLOC CONTENT DE BASE.HTML */
+    main {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        max-width: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        height: calc(100vh - 64px - 53px) !important; /* Ajustement précis */
+    }
+    
+    main > div {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        flex: 1 !important;
+        height: 100% !important;
+        width: 100% !important;
+        position: relative !important;
+    }
+
+    .supervision-wrapper {
+        display: flex;
+        height: 100%;
+        width: 100%;
+        background: #050a18;
+        color: white;
+        overflow: hidden;
+    }
+
+    /* SECTION TABLEAU (70%) */
+    .table-section {
+        flex: 1;
+        padding: 30px 40px;
+        overflow-y: auto;
+        background: #0f172a;
+        scrollbar-width: thin;
+        scrollbar-color: #1e293b transparent;
+    }
+
+    /* SECTION SIDEBAR (30%) */
+    .info-sidebar {
+        width: 30%;
+        min-width: 400px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(rgba(5, 10, 24, 0.95), rgba(5, 10, 24, 0.98)),
+                    url('{% static 'images/bg.jpg' %}') no-repeat center center/cover;
+        z-index: 20;
+        border-left: 1px solid rgba(255,255,255,0.08);
+        overflow-y: auto;
+        box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+    }
+
+    .logo-container { text-align: left; margin-bottom: 30px; border-left: 4px solid var(--primary); padding-left: 20px; }
+    .logo { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: white; line-height: 1; }
+    .app-name { font-size: 12px; font-weight: 400; color: var(--primary); text-transform: uppercase; margin-top: 5px; letter-spacing: 1px; }
+
+    /* TABLE STYLE */
+    .custom-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+        margin-top: 10px;
+    }
+    .custom-table th {
+        text-align: left;
+        padding: 10px 20px;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #94a3b8;
+        letter-spacing: 1.5px;
+    }
+    .custom-table tr {
+        background: rgba(255,255,255,0.02);
+        transition: all 0.2s ease;
+    }
+    .custom-table tr:hover {
+        background: rgba(255,255,255,0.06);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .custom-table td {
+        padding: 16px 20px;
+        font-size: 14px;
+        border-top: 1px solid rgba(255,255,255,0.03);
+        border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .custom-table td:first-child { border-left: 1px solid rgba(255,255,255,0.03); border-radius: 12px 0 0 12px; }
+    .custom-table td:last-child { border-right: 1px solid rgba(255,255,255,0.03); border-radius: 0 12px 12px 0; }
+
+    .btn-voir {
+        padding: 10px 20px;
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--primary);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .btn-voir:hover {
+        background: var(--primary);
+        color: white;
+        transform: scale(1.05);
+    }
+
+    /* RECAP CARDS */
+    .recap-card {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 20px;
+        transition: 0.3s;
+    }
+    .recap-card:hover { border-color: rgba(59, 130, 246, 0.2); background: rgba(255,255,255,0.05); }
+    
+    .stat-val { font-size: 26px; font-weight: 900; color: white; line-height: 1.2; }
+    .stat-label { font-size: 10px; color: #94a3b8; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+
+    .btn-action {
+        width: 100%; padding: 16px; background: var(--primary); color: white;
+        border: none; border-radius: 10px; font-weight: 800; cursor: pointer; transition: 0.3s;
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        text-decoration: none; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .btn-action:hover { background: var(--dark-blue); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(59, 130, 246, 0.2); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #059669; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2); }
+
+    .animate-in { animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge-location {
+        padding: 6px 14px;
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--primary);
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* Sidebar Content Spacing */
+    #sidebar-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .close-btn {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: #94a3b8;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .close-btn:hover { background: var(--error); color: white; border-color: var(--error); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="supervision-wrapper">
+    <!-- SECTION PRINCIPALE : TABLEAU DES PAROISSES -->
+    <div class="table-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px;">
+            <div>
+                <h1 style="font-size: 28px; font-weight: 900; letter-spacing: -0.5px;">Supervision Mondiale</h1>
+                <p style="color: #94a3b8; font-size: 14px; margin-top: 5px;">Réseau global Dhavant Croissance • <span style="color: var(--primary); font-weight: bold;">{{ total_churches }} Paroisses</span></p>
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <div class="recap-card" style="margin-bottom: 0; padding: 12px 25px; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05);">
+                    <div class="stat-label" style="color: var(--primary);">Total Membres</div>
+                    <div style="font-size: 22px; font-weight: 900; color: white;">{{ total_members_global }}</div>
+                </div>
+            </div>
+        </div>
+
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Paroisse</th>
+                    <th>Zone Géographique</th>
+                    <th>Membres</th>
+                    <th style="text-align: right;">Analyse</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for church in churches %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div style="width: 35px; height: 35px; background: rgba(59, 130, 246, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--primary);">
+                                <i class="fas fa-church"></i>
+                            </div>
+                            <span style="font-weight: 700; font-size: 15px;">{{ church.name }}</span>
+                        </div>
+                    </td>
+                    <td><span class="badge-location"><i class="fas fa-map-marker-alt"></i> {{ church.location.name }}</span></td>
+                    <td>
+                        <div style="font-weight: 800; font-size: 16px;">{{ church.members.count }}</div>
+                        <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Personnes</div>
+                    </td>
+                    <td style="text-align: right;">
+                        <button class="btn-voir" onclick="loadSidebarDetails({{ church.id }}, '{{ church.name|escapejs }}')">
+                            DÉTAILS <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- SECTION SIDEBAR : DÉTAILS DYNAMIQUE -->
+    <div class="info-sidebar" id="sidebar">
+        <div class="logo-container">
+            <div class="logo">DHAVANT</div>
+            <div class="app-name">Mondiale • Pasteur Principal</div>
+        </div>
+
+        <div id="sidebar-content">
+            <div class="recap-card" style="border-left: 4px solid var(--primary); background: rgba(59, 130, 246, 0.05);">
+                <div class="stat-label">Statistiques Globales</div>
+                <div style="margin-top: 15px;">
+                    <div class="stat-val" style="color: var(--primary); font-size: 32px;">{{ total_members_global }}</div>
+                    <div class="stat-label">Membres Totalisés</div>
+                </div>
+            </div>
+
+            <div class="recap-card">
+                <div class="stat-label">Sessions de Cultes</div>
+                <div class="stat-val">{{ total_cultes_global }}</div>
+                <div style="font-size: 11px; color: #64748b; margin-top: 5px;">Enregistrées dans le système</div>
+            </div>
+
+            <div style="margin-top: auto; background: rgba(255,255,255,0.02); padding: 30px; border-radius: 20px; border: 1px dashed rgba(255,255,255,0.1); text-align: center;">
+                <div style="width: 60px; height: 60px; background: rgba(59, 130, 246, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: var(--primary);">
+                    <i class="fas fa-mouse-pointer fa-lg"></i>
+                </div>
+                <h4 style="font-weight: 800; margin-bottom: 10px; color: white;">Prêt pour l'analyse ?</h4>
+                <p style="font-size: 12px; color: #64748b; line-height: 1.6;">
+                    Cliquez sur le bouton <b>"Détails"</b> d'une paroisse pour charger son profil complet et exporter ses données.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadSidebarDetails(id, name) {
+        const sidebarContent = document.getElementById('sidebar-content');
+        
+        // Effet de chargement pro
+        sidebarContent.innerHTML = `
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center;">
+                <div style="position: relative; width: 80px; height: 80px; margin-bottom: 25px;">
+                    <div style="position: absolute; inset: 0; border: 4px solid rgba(59, 130, 246, 0.1); border-radius: 50%;"></div>
+                    <div style="position: absolute; inset: 0; border: 4px solid transparent; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                </div>
+                <p style="color: white; font-weight: 800; font-size: 14px;">Chargement du profil</p>
+                <p style="color: #64748b; font-size: 12px; margin-top: 5px;">Récupération des données MDEVISP...</p>
+            </div>
+        `;
+
+        // Animation de rotation pour le loader
+        if (!document.getElementById('spin-style')) {
+            const style = document.createElement('style');
+            style.id = 'spin-style';
+            style.innerHTML = `@keyframes spin { to { transform: rotate(360deg); } }`;
+            document.head.appendChild(style);
+        }
+
+        try {
+            const response = await fetch(`/api/church/${id}/detail/`);
+            const data = await response.json();
+            
+            sidebarContent.innerHTML = `
+                <div class="animate-in">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px;">
+                        <div>
+                            <p style="font-size: 10px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1px;">Profil Détaillé</p>
+                            <h2 style="font-size: 28px; font-weight: 900; color: white; margin-top: 5px; line-height: 1.1;">${data.name}</h2>
+                        </div>
+                        <button onclick="resetSidebar()" class="close-btn" title="Fermer">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <span class="badge-location" style="background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1);">
+                            <i class="fas fa-map-marker-alt"></i> ${data.location}
+                        </span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                        <div class="recap-card" style="margin-bottom: 0; background: rgba(59, 130, 246, 0.05);">
+                            <div class="stat-label">Membres Actifs</div>
+                            <div class="stat-val">${data.regular_members}</div>
+                        </div>
+                        <div class="recap-card" style="margin-bottom: 0; background: rgba(255,255,255,0.02);">
+                            <div class="stat-label">Visiteurs</div>
+                            <div class="stat-val">${data.visitors}</div>
+                        </div>
+                    </div>
+
+                    <div class="recap-card" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2);">
+                        <div class="stat-label" style="color: var(--success);">Présences du Mois</div>
+                        <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 10px;">
+                            <div class="stat-val" style="color: white; font-size: 42px;">${data.presences_month}</div>
+                            <div style="font-size: 12px; color: #94a3b8; font-weight: bold;">Sur ${data.total_cultes} cultes</div>
+                        </div>
+                        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; margin-top: 15px; overflow: hidden;">
+                            <div style="width: 100%; height: 100%; background: var(--success); border-radius: 10px;"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 35px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 30px;">
+                        <h4 style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1.5px;">Actions de Gestion</h4>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <a href="/dashboard/global/export/${data.id}//" class="btn-action btn-success">
+                                <i class="fas fa-file-excel fa-lg"></i> EXPORTER DOSSIER COMPLET
+                            </a>
+                            
+                            <button onclick="window.print()" class="btn-action" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: white;">
+                                <i class="fas fa-print fa-lg"></i> IMPRIMER LA FICHE
+                            </button>
+                        </div>
+                        
+                        <button onclick="resetSidebar()" style="width: 100%; margin-top: 20px; background: transparent; border: none; color: #64748b; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;">
+                            <i class="fas fa-arrow-left"></i> Retour aux statistiques globales
+                        </button>
+                    </div>
+                </div>
+            `;
+
+        } catch (error) {
+            sidebarContent.innerHTML = `
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 40px; color: var(--error); margin-bottom: 20px;"></i>
+                    <h3 style="color: white; font-weight: 900; margin-bottom: 10px;">Erreur de connexion</h3>
+                    <p style="color: #64748b; font-size: 13px;">Impossible de récupérer les données de la paroisse.</p>
+                    <button onclick="resetSidebar()" class="btn-action" style="margin-top: 25px; width: auto; padding: 12px 25px;">RÉESSAYER</button>
+                </div>
+            `;
+        }
+    }
+
+    function resetSidebar() {
+        const sidebarContent = document.getElementById('sidebar-content');
+        sidebarContent.classList.remove('animate-in');
+        
+        sidebarContent.innerHTML = `
+            <div class="animate-in">
+                <div class="recap-card" style="border-left: 4px solid var(--primary); background: rgba(59, 130, 246, 0.05);">
+                    <div class="stat-label">Statistiques Globales</div>
+                    <div style="margin-top: 15px;">
+                        <div class="stat-val" style="color: var(--primary); font-size: 32px;">{{ total_members_global }}</div>
+                        <div class="stat-label">Membres Totalisés</div>
+                    </div>
+                </div>
+
+                <div class="recap-card">
+                    <div class="stat-label">Sessions de Cultes</div>
+                    <div class="stat-val">{{ total_cultes_global }}</div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 5px;">Enregistrées dans le système</div>
+                </div>
+
+                <div style="margin-top: 60px; background: rgba(255,255,255,0.02); padding: 30px; border-radius: 24px; border: 1px dashed rgba(255,255,255,0.1); text-align: center;">
+                    <div style="width: 70px; height: 70px; background: rgba(59, 130, 246, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 25px; color: var(--primary);">
+                        <i class="fas fa-mouse-pointer fa-2x"></i>
+                    </div>
+                    <h4 style="font-weight: 900; margin-bottom: 12px; color: white; font-size: 16px;">Prêt pour l'analyse ?</h4>
+                    <p style="font-size: 13px; color: #64748b; line-height: 1.6;">
+                        Cliquez sur le bouton <b>"Détails"</b> d'une paroisse pour charger son profil complet et exporter ses données.
+                    </p>
+                </div>
+            </div>
+        `;
+    }
+</script>
+{% endblock %}
+

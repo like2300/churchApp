@@ -77,6 +77,15 @@
                 </div>
 
                 <nav class="flex-1 px-4 space-y-2 mt-4 overflow-y-auto">
+                    <!-- Dashboard Mondial - PASTEUR PRINCIPAL / SUPERUSER -->
+                    {% if user.profile.role == 'PASTEUR_PRINCIPAL' or user.is_superuser %}
+                    <a href="{% url 'global_dashboard' %}" class="nav-link flex items-center p-3 text-white rounded-lg group bg-gradient-to-r from-purple-600 to-indigo-600 shadow-lg shadow-purple-900/20 mb-6 {% if request.resolver_match.url_name == 'global_dashboard' %}ring-2 ring-purple-400{% endif %}">
+                        <i class="fas fa-globe-africa w-6"></i>
+                        <span class="ml-3 font-bold">SUPERVISION</span>
+                        <span class="ml-auto bg-white/20 text-[8px] px-1.5 py-0.5 rounded uppercase">Principal</span>
+                    </a>
+                    {% endif %}
+
                     <!-- Dashboard - ADMIN seulement -->
                     {% if user.profile.role == 'ADMIN_CHURCH' %}
                     <a href="{% url 'home' %}" class="nav-link flex items-center p-3 text-gray-100 rounded-lg group {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
@@ -85,17 +94,21 @@
                     </a>
                     {% endif %}
                     
-                    <!-- Membres - Tous -->
+                    <!-- Membres - Sauf Pasteur -->
+                    {% if user.profile.role != 'PASTEUR_PRINCIPAL' %}
                     <a href="{% url 'member_list' %}" class="nav-link flex items-center p-3 text-gray-100 rounded-lg group {% if 'member' in request.resolver_match.url_name %}active{% endif %}">
                         <i class="fas fa-users w-6"></i>
                         <span class="ml-3 font-medium">Membres</span>
                     </a>
+                    {% endif %}
                     
-                    <!-- Présences - Tous -->
+                    <!-- Présences - Sauf Pasteur -->
+                    {% if user.profile.role != 'PASTEUR_PRINCIPAL' %}
                     <a href="{% url 'attendance_create' %}" class="nav-link flex items-center p-3 text-gray-100 rounded-lg group {% if 'attendance' in request.resolver_match.url_name %}active{% endif %}">
                         <i class="fas fa-calendar-check w-6"></i>
                         <span class="ml-3 font-medium">Présences</span>
                     </a>
+                    {% endif %}
 
                     <!-- Cultes - ADMIN seulement -->
                     {% if user.profile.role == 'ADMIN_CHURCH' %}

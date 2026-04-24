@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}Présence globale - Church App{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+
+    <div class="text-center mb-12">
+        <h1 class="text-3xl font-light tracking-tight text-gray-900">
+            Enregistrer une <span class="text-green-600 font-semibold italic">Présence Globale</span>
+        </h1>
+        <div class="h-1 w-20 bg-green-600 mx-auto mt-4 rounded-full"></div>
+        <p class="text-gray-500 mt-4">Enregistrez le nombre total de présents par catégorie</p>
+    </div>
+
+    <form method="post" class="space-y-8">
+        {% csrf_token %}
+        
+        <!-- Section 1: Sélection du culte -->
+        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="flex items-center justify-center w-8 h-8 rounded-full bg-green-50 text-green-600 text-xs font-bold border border-green-100 shadow-sm">01</span>
+                <h2 class="text-[10px] uppercase tracking-[0.2em] text-green-600 font-bold">Sélectionner le culte</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date du culte</label>
+                    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" 
+                           onchange="this.form.submit()"
+                           class="w-full border border-gray-200 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Session de culte</label>
+                    <select name="culte_session" onchange="this.form.submit()"
+                            class="w-full border border-gray-200 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="">-- Sélectionner un culte --</option>
+                        {% for culte in culte_sessions %}
+                        <option value="{{ culte.id }}" {% if selected_culte.id == culte.id %}selected{% endif %}>
+                            {{ culte.date|date:"d/m/Y H:i" }} - {{ culte.culte_type.name|default:"Culte" }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            {% if selected_culte %}
+            <div class="mt-4 p-4 bg-green-50 rounded-lg">
+                <p class="text-sm text-green-800">
+                    <strong>Culte sélectionné:</strong> {{ selected_culte.date|date:"d/m/Y à H:i" }} - {{ selected_culte.culte_type.name|default:"Culte" }}
+                    {% if selected_culte.theme %}<br><strong>Thème:</strong> {{ selected_culte.theme }}{% endif %}
+                </p>
+                {% if existing_global %}
+                <p class="text-sm text-orange-600 mt-2">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    Une présence globale existe déjà: <strong>{{ existing_global.total }}</strong> personnes
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+
+        {% if selected_culte %}
+        <!-- Section 2: Nombres globaux -->
+        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="flex items-center justify-center w-8 h-8 rounded-full bg-green-50 text-green-600 text-xs font-bold border border-green-100 shadow-sm">02</span>
+                <h2 class="text-[10px] uppercase tracking-[0.2em] text-green-600 font-bold">Nombre de présents</h2>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span class="text-3xl">👨</span>
+                    </div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Hommes</label>
+                    <input type="number" name="hommes" min="0" value="{{ existing_global.hommes|default:'0' }}"
+                           class="w-full text-center text-2xl font-bold border-2 border-blue-100 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-0"
+                           oninput="updateTotal()">
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span class="text-3xl">👩</span>
+                    </div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Femmes</label>
+                    <input type="number" name="femmes" min="0" value="{{ existing_global.femmes|default:'0' }}"
+                           class="w-full text-center text-2xl font-bold border-2 border-pink-100 rounded-lg px-4 py-3 focus:border-pink-500 focus:ring-0"
+                           oninput="updateTotal()">
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span class="text-3xl">👶</span>
+                    </div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Enfants</label>
+                    <input type="number" name="enfants" min="0" value="{{ existing_global.enfants|default:'0' }}"
+                           class="w-full text-center text-2xl font-bold border-2 border-yellow-100 rounded-lg px-4 py-3 focus:border-yellow-500 focus:ring-0"
+                           oninput="updateTotal()">
+                </div>
+            </div>
+            
+            <!-- Total automatique -->
+            <div class="mt-8 p-6 bg-gradient-to-r from-green-500 to-green-600 rounded-xl text-white">
+                <div class="text-center">
+                    <p class="text-green-100 text-sm uppercase tracking-wider mb-2">Total des présents</p>
+                    <p class="text-5xl font-bold" id="totalDisplay">{{ existing_global.total|default:'0' }}</p>
+                    <p class="text-green-200 text-sm mt-2">personnes</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Visiteurs pour promotion -->
+        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="flex items-center justify-center w-8 h-8 rounded-full bg-orange-50 text-orange-600 text-xs font-bold border border-orange-100 shadow-sm">03</span>
+                <h2 class="text-[10px] uppercase tracking-[0.2em] text-orange-600 font-bold">Visiteurs pour promotion</h2>
+            </div>
+            
+            <p class="text-sm text-gray-500 mb-4">
+                <i class="fas fa-info-circle mr-1"></i>
+                Cochez les visiteurs présents aujourd'hui pour permettre leur promotion automatique en membres actifs
+            </p>
+            
+            {% if visitors %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto">
+                {% for visitor in visitors %}
+                <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors">
+                    <input type="checkbox" name="visitors" value="{{ visitor.id }}"
+                           class="w-4 h-4 text-green-600 rounded border-gray-300 focus:ring-green-500">
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-900">{{ visitor.first_name }} {{ visitor.last_name }}</p>
+                        <p class="text-xs text-gray-500">{{ visitor.history.count }} présences</p>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-gray-400 italic">Aucun visiteur enregistré</p>
+            {% endif %}
+        </section>
+
+        <!-- Bouton submit -->
+        <div class="text-center">
+            <button type="submit" class="inline-flex items-center gap-2 px-8 py-4 bg-green-600 text-white text-lg font-medium rounded-xl hover:bg-green-700 transition-colors shadow-lg shadow-green-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Enregistrer la présence globale
+            </button>
+        </div>
+        {% endif %}
+    </form>
+
+    <!-- Liste des cultes récents -->
+    <section class="mt-12">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Cultes récents</h3>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Présence</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for culte in all_cultes %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ culte.date|date:"d/m/Y H:i" }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ culte.culte_type.name|default:"Culte" }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% if culte.global_attendance %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                {{ culte.global_attendance.total }} personnes
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                Non enregistré
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <a href="?culte={{ culte.id }}&date={{ culte.date|date:'Y-m-d' }}" 
+                               class="text-green-600 hover:text-green-900">
+                                <i class="fas fa-edit mr-1"></i>Modifier
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+function updateTotal() {
+    const hommes = parseInt(document.querySelector('input[name="hommes"]').value) || 0;
+    const femmes = parseInt(document.querySelector('input[name="femmes"]').value) || 0;
+    const enfants = parseInt(document.querySelector('input[name="enfants"]').value) || 0;
+    const total = hommes + femmes + enfants;
+    document.getElementById('totalDisplay').textContent = total;
+}
+
+// Initialiser le total au chargement
+document.addEventListener('DOMContentLoaded', function() {
+    updateTotal();
+});
+</script>
+{% endblock %}

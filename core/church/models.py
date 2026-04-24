@@ -73,6 +73,7 @@ class UserProfile(models.Model):
     Lie l'utilisateur à son Église locale et définit son rôle.
     """
     ROLES = [
+        ('PASTEUR_PRINCIPAL', 'Pasteur Principal'),
         ('ADMIN_CHURCH', "Administrateur d'Église"), 
         ('AGENT', 'Agent de Saisie')
     ]
@@ -186,15 +187,44 @@ class CulteSession(models.Model):
 
     def get_attendance_stats(self):
         """
-        CALCUL DYNAMIQUE : Mâche le travail de la View pour le rapport.
-        Retourne les totaux par genre pour cette session.
+        CALCUL DYNAMIQUE COMBINÉ : 
+        Retourne les totaux en combinant global + individuel.
+        
+        Logique de sélection automatique :
+        - Si présence globale existe → utiliser le global (prioritaire)
+        - Sinon → utiliser les individuels
         """
-        return self.attendances.aggregate(
+        # === Source 1 : Présence globale ===
+        try:
+            global_att = self.global_attendance
+            if global_att and (global_att.hommes > 0 or global_att.femmes > 0 or global_att.enfants > 0):
+                return {
+                    'total': global_att.total,
+                    'hommes': global_att.hommes,
+                    'femmes': global_att.femmes,
+                    'enfants': global_att.enfants,
+                    'source': 'GLOBAL',
+                    'mode': 'global'
+                }
+        except CulteAttendance.DoesNotExist:
+            pass
+        
+        # === Source 2 : Présences individuelles ===
+        indiv = self.attendances.aggregate(
             total=Count('id'),
             hommes=Count('id', filter=Q(member__genre='H')),
             femmes=Count('id', filter=Q(member__genre='F')),
             enfants=Count('id', filter=Q(member__genre='E'))
         )
+        
+        return {
+            'total': indiv['total'],
+            'hommes': indiv['hommes'],
+            'femmes': indiv['femmes'],
+            'enfants': indiv['enfants'],
+            'source': 'INDIVIDUEL',
+            'mode': 'individual'
+        }
 
 
 # ==========================================================
@@ -229,6 +259,45 @@ class Attendance(models.Model):
         # Seulement pour les membres de l'église où a lieu le culte
         if self.member.church == self.culte_session.church:
             self.member.update_growth_status()
+
+
+# ==========================================================
+# 6B. PRÉSENCE GLOBALE/COLLECTIVE (Nombre total par catégorie)
+# ==========================================================
+class CulteAttendance(models.Model):
+    """
+    Présence globale/collective pour un culte.
+    Complète le système individuel (Attendance) sans le remplacer.
+    Permet d'enregistrer le nombre total de présents par catégorie (H/F/E).
+    """
+    culte_session = models.OneToOneField(
+        CulteSession, 
+        on_delete=models.CASCADE,
+        related_name='global_attendance',
+        verbose_name="Session de culte"
+    )
+    
+    # Nombres globaux par catégorie
+    hommes = models.PositiveIntegerField(default=0, verbose_name="Hommes")
+    femmes = models.PositiveIntegerField(default=0, verbose_name="Femmes")
+    enfants = models.PositiveIntegerField(default=0, verbose_name="Enfants")
+    
+    # Métadonnées
+    recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Créé le")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Modifié le")
+    
+    @property
+    def total(self):
+        """Calcule le total automatiquement"""
+        return self.hommes + self.femmes + self.enfants
+    
+    class Meta:
+        verbose_name = "📊 Présence Globale"
+        verbose_name_plural = "📊 Présences Globales"
+    
+    def __str__(self):
+        return f"Global: {self.total} ({self.culte_session.date.strftime('%d/%m/%Y')})"
 
 
 # ==========================================================

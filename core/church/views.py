@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.http import JsonResponse, HttpResponse
 from datetime import datetime, date, timedelta
 from dateutil.relativedelta import relativedelta
-from .models import Member, Attendance, CulteSession, Church, GrowthConfig, AbsenceAlert, Location, UserProfile, Card, CulteType
+from .models import Member, Attendance, CulteSession, Church, GrowthConfig, AbsenceAlert, Location, UserProfile, Card, CulteType, CulteAttendance
 from .forms import MemberForm, AttendanceForm, CardForm, CulteSessionForm
 
 
@@ -89,12 +89,16 @@ def home(request):
     # Récupérer l'église de l'admin connecté
     user_church = request.user.profile.church
 
+    # Calculer les présences totales du jour (Individuel + Global)
+    sessions_today = CulteSession.objects.filter(church=user_church, date__date=timezone.now().date())
+    attendances_today = sum(s.get_attendance_stats()['total'] for s in sessions_today)
+
     context = {
         'total_members': Member.objects.filter(church=user_church).count(),
         'visitors': Member.objects.filter(church=user_church, status='VISITOR').count(),
         'regular_members': Member.objects.filter(church=user_church, status='REGULAR').count(),
         'total_cultes': CulteSession.objects.filter(church=user_church).count(),
-        'attendances_today': Attendance.objects.filter(member__church=user_church, recorded_at__date=timezone.now().date()).count(),
+        'attendances_today': attendances_today,
         'user_church': user_church,
     }
     return render(request, 'church/home.html', context)
@@ -323,14 +327,98 @@ def member_detail(request, pk):
 
 @login_required(login_url='login')
 def attendance_create(request):
-    """Créer une présence pour un membre - Filtré par église"""
+    """Créer une présence - Supporte les modes individuel et global"""
     user_church = request.user.profile.church
+    
+    # Déterminer le mode
+    mode = request.GET.get('mode', 'individuel')
+    
+    # === MODE GLOBAL ===
+    if mode == 'global':
+        selected_date = request.GET.get('date')
+        if selected_date:
+            try:
+                selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
+            except:
+                selected_date = timezone.now().date()
+        else:
+            selected_date = timezone.now().date()
+        
+        globale_culte_sessions = CulteSession.objects.filter(
+            church=user_church,
+            date__date=selected_date
+        ).select_related('culte_type')
+        
+        selected_culte = None
+        existing_global = None
+        if request.GET.get('culte'):
+            selected_culte = get_object_or_404(CulteSession, pk=request.GET.get('culte'), church=user_church)
+            try:
+                existing_global = selected_culte.global_attendance
+            except:
+                existing_global = None
+        
+        # Traitement du formulaire global
+        if request.method == 'POST' and request.POST.get('mode') == 'global':
+            culte_session_id = request.POST.get('culte_session')
+            hommes = int(request.POST.get('hommes', 0) or 0)
+            femmes = int(request.POST.get('femmes', 0) or 0)
+            enfants = int(request.POST.get('enfants', 0) or 0)
+            
+            # Liste des visiteurs pour promotion (checkboxes)
+            visitor_ids = request.POST.getlist('visitors')
+            
+            if culte_session_id:
+                culte_session = get_object_or_404(CulteSession, pk=culte_session_id, church=user_church)
+                
+                # Créer ou mettre à jour la présence globale
+                CulteAttendance.objects.update_or_create(
+                    culte_session=culte_session,
+                    defaults={
+                        'hommes': hommes,
+                        'femmes': femmes,
+                        'enfants': enfants,
+                        'recorded_by': request.user
+                    }
+                )
+                
+                # Ajouter les visiteurs en individuel pour la promotion (plusieurs possibles)
+                for v_id in visitor_ids:
+                    member = Member.objects.filter(pk=v_id, church=user_church).first()
+                    if member:
+                        Attendance.objects.get_or_create(member=member, culte_session=culte_session)
+                
+                total = hommes + femmes + enfants
+                messages.success(request, f'✅ Présence globale enregistrée: {total} personnes!')
+                return redirect('attendance_create')
+        
+        # Récupérer les visiteurs pour la promotion (exclure ceux déjà présents)
+        visitors = Member.objects.filter(church=user_church, status='VISITOR')
+        if selected_culte:
+            present_ids = Attendance.objects.filter(culte_session=selected_culte).values_list('member_id', flat=True)
+            visitors = visitors.exclude(id__in=present_ids)
+        
+        visitors = visitors[:20]
+        
+        context = {
+            'form': AttendanceForm(),
+            'mode': mode,
+            'selected_date': selected_date,
+            'globale_culte_sessions': globale_culte_sessions,
+            'selected_culte': selected_culte,
+            'existing_global': existing_global,
+            'visitors': visitors,
+            'user_church': user_church,
+        }
+        return render(request, 'church/attendance_form.html', context)
+    
+    # === MODE INDIVIDUEL (existant) ===
     selected_member = None
     selected_session = None
     selected_date = timezone.now().date()
     culte_sessions = []
 
-    if request.method == 'POST':
+    if request.method == 'POST' and request.POST.get('mode') != 'global':
         member_id = request.POST.get('member')
         culte_session_id = request.POST.get('culte_session')
 
@@ -367,7 +455,7 @@ def attendance_create(request):
         )
         # Add pagination
         from django.core.paginator import Paginator
-        paginator = Paginator(members.order_by('last_name', 'first_name'), 10)  # 10 members per page
+        paginator = Paginator(members.order_by('last_name', 'first_name'), 10)
         page = request.GET.get('page', 1)
         members = paginator.get_page(page)
     else:
@@ -398,8 +486,135 @@ def attendance_create(request):
         'culte_sessions': culte_sessions,
         'is_paginated': hasattr(members, 'has_next'),
         'page_obj': members if hasattr(members, 'has_next') else None,
+        'mode': mode,
     }
     return render(request, 'church/attendance_form.html', context)
+
+
+@login_required(login_url='login')
+def global_attendance_create(request):
+    """Créer une présence globale/collective pour un culte"""
+    user_church = request.user.profile.church
+    
+    # Récupérer les cultes de l'église
+    selected_date = request.GET.get('date')
+    if selected_date:
+        try:
+            selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
+        except:
+            selected_date = timezone.now().date()
+    else:
+        selected_date = timezone.now().date()
+    
+    # Cultes pour la date sélectionnée
+    culte_sessions = CulteSession.objects.filter(
+        church=user_church,
+        date__date=selected_date
+    ).select_related('culte_type')
+    
+    # Si un culte est sélectionné
+    selected_culte = None
+    existing_global = None
+    if request.GET.get('culte'):
+        selected_culte = get_object_or_404(CulteSession, pk=request.GET.get('culte'), church=user_church)
+        # Vérifier si une présence globale existe déjà
+        existing_global = getattr(selected_culte, 'global_attendance', None)
+    
+    # Liste des cultes pour le sélecteur
+    all_cultes = CulteSession.objects.filter(
+        church=user_church
+    ).order_by('-date')[:30]
+    
+    if request.method == 'POST':
+        culte_session_id = request.POST.get('culte_session')
+        hommes = int(request.POST.get('hommes', 0) or 0)
+        femmes = int(request.POST.get('femmes', 0) or 0)
+        enfants = int(request.POST.get('enfants', 0) or 0)
+        
+        # Visitors pour la promotion automatique
+        visitor_ids = request.POST.getlist('visitors')
+        
+        if culte_session_id:
+            culte_session = get_object_or_404(CulteSession, pk=culte_session_id, church=user_church)
+            
+            # Créer ou mettre à jour la présence globale
+            CulteAttendance.objects.update_or_create(
+                culte_session=culte_session,
+                defaults={
+                    'hommes': hommes,
+                    'femmes': femmes,
+                    'enfants': enfants,
+                    'recorded_by': request.user
+                }
+            )
+            
+            # Ajouter les visiteurs en individuel pour la promotion automatique
+            for vid in visitor_ids:
+                member = get_object_or_404(Member, pk=vid, church=user_church)
+                # Vérifier si pas déjà présent
+                if not Attendance.objects.filter(member=member, culte_session=culte_session).exists():
+                    Attendance.objects.create(member=member, culte_session=culte_session)
+            
+            total = hommes + femmes + enfants
+            messages.success(request, f'✅ Présence globale enregistrée: {total} personnes!')
+            return redirect('culte_session_list')
+    
+    # Récupérer les visiteurs pour la promotion
+    visitors = Member.objects.filter(church=user_church, status='VISITOR')[:20]
+    
+    context = {
+        'user_church': user_church,
+        'selected_date': selected_date,
+        'culte_sessions': culte_sessions,
+        'all_cultes': all_cultes,
+        'selected_culte': selected_culte,
+        'existing_global': existing_global,
+        'visitors': visitors,
+    }
+    return render(request, 'church/global_attendance_form.html', context)
+
+
+@login_required(login_url='login')
+def global_attendance_edit(request, culte_id):
+    """Modifier une présence globale existante"""
+    user_church = request.user.profile.church
+    culte_session = get_object_or_404(CulteSession, pk=culte_id, church=user_church)
+    
+    # Récupérer la présence globale existante
+    try:
+        global_att = culte_session.global_attendance
+    except CulteAttendance.DoesNotExist:
+        global_att = None
+    
+    if request.method == 'POST':
+        hommes = int(request.POST.get('hommes', 0) or 0)
+        femmes = int(request.POST.get('femmes', 0) or 0)
+        enfants = int(request.POST.get('enfants', 0) or 0)
+        
+        if global_att:
+            global_att.hommes = hommes
+            global_att.femmes = femmes
+            global_att.enfants = enfants
+            global_att.save()
+            messages.success(request, '✅ Présence globale mise à jour!')
+        else:
+            CulteAttendance.objects.create(
+                culte_session=culte_session,
+                hommes=hommes,
+                femmes=femmes,
+                enfants=enfants,
+                recorded_by=request.user
+            )
+            messages.success(request, '✅ Présence globale enregistrée!')
+        
+        return redirect('culte_session_list')
+    
+    context = {
+        'user_church': user_church,
+        'culte_session': culte_session,
+        'global_att': global_att,
+    }
+    return render(request, 'church/global_attendance_edit.html', context)
 
 
 @login_required(login_url='login')
@@ -1097,7 +1312,8 @@ def statistics(request):
     visitors = Member.objects.filter(church=user_church, status='VISITOR').count()
     regular_members = Member.objects.filter(church=user_church, status='REGULAR').count()
     total_cultes = sessions_qs.count()
-    total_presences = attendances_qs.count()
+    # Calcul unifié des présences pour la période
+    total_presences = sum(s.get_attendance_stats()['total'] for s in sessions_qs)
 
     # Statistiques par genre
     hommes = Member.objects.filter(church=user_church, genre='H').count()
@@ -1110,18 +1326,19 @@ def statistics(request):
         'REGULAR': regular_members,
     }
 
-    # Présences par culte type (pour diagramme)
+    # Présences par culte type (pour diagramme) - UNIFIÉ
     culte_types = CulteType.objects.all()
     presences_by_type = []
     for ct in culte_types:
-        count = attendances_qs.filter(culte_session__culte_type=ct).count()
+        sessions_of_type = sessions_qs.filter(culte_type=ct)
+        count = sum(s.get_attendance_stats()['total'] for s in sessions_of_type)
         presences_by_type.append({
             'name': ct.name,
             'count': count,
             'percentage': round((count / total_presences * 100) if total_presences > 0 else 0, 1)
         })
 
-    # Présences par mois (pour diagramme)
+    # Présences par mois (pour diagramme) - UNIFIÉ
     presences_by_month = []
     for i in range(11, -1, -1):
         month_date = timezone.now().date() - timedelta(days=i*30)
@@ -1132,24 +1349,20 @@ def statistics(request):
         else:
             month_end = month_date.replace(month=month_date.month+1, day=1) - timedelta(days=1)
         
-        count = attendances_qs.filter(
-            culte_session__date__date__gte=month_start,
-            culte_session__date__date__lte=month_end
-        ).count()
+        sessions_month = sessions_qs.filter(date__date__gte=month_start, date__date__lte=month_end)
+        count = sum(s.get_attendance_stats()['total'] for s in sessions_month)
         presences_by_month.append({
             'month': month_name,
             'count': count
         })
 
-    # Présences par semaine (pour diagramme - 4 dernières semaines)
+    # Présences par semaine (pour diagramme - 4 dernières semaines) - UNIFIÉ
     presences_by_week = []
     for i in range(3, -1, -1):
         week_end = timezone.now().date() - timedelta(days=i*7)
         week_start = week_end - timedelta(days=6)
-        count = attendances_qs.filter(
-            culte_session__date__date__gte=week_start,
-            culte_session__date__date__lte=week_end
-        ).count()
+        sessions_week = sessions_qs.filter(date__date__gte=week_start, date__date__lte=week_end)
+        count = sum(s.get_attendance_stats()['total'] for s in sessions_week)
         presences_by_week.append({
             'week': f'S{i+1}',
             'count': count
@@ -1878,6 +2091,173 @@ def report_export_docx(request):
 # ==========================================================
 
 @login_required(login_url='login')
+def global_dashboard(request):
+    """Tableau de bord global pour le Pasteur Principal"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        messages.error(request, "⚠️ Accès réservé au Pasteur Principal.")
+        return redirect('home')
+
+    churches = Church.objects.select_related('location').all()
+    
+    # Préparer les données pour la carte
+    church_data = []
+    for church in churches:
+        church_data.append({
+            'id': church.id,
+            'name': church.name,
+            'location': church.location.name,
+            'lat': church.location.latitude or -4.2634,
+            'lng': church.location.longitude or 15.2429,
+            'members': church.members.count(),
+        })
+
+    context = {
+        'churches': churches,
+        'churches_json': church_data,
+        'total_churches': churches.count(),
+        'total_members_global': Member.objects.count(),
+        'total_cultes_global': CulteSession.objects.count(),
+    }
+    return render(request, 'church/global_dashboard.html', context)
+
+
+@login_required(login_url='login')
+def api_church_detail(request, church_id):
+    """API pour récupérer le recap d'une église pour la sidebar"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        return JsonResponse({'error': 'Unauthorized'}, status=403)
+
+    church = get_object_or_404(Church, id=church_id)
+    
+    # Statistiques du mois
+    today = timezone.now().date()
+    month_start = today.replace(day=1)
+    
+    sessions_month = CulteSession.objects.filter(
+        church=church, 
+        date__date__gte=month_start
+    )
+    
+    presences_month = sum(s.get_attendance_stats()['total'] for s in sessions_month)
+    
+    data = {
+        'id': church.id,
+        'name': church.name,
+        'location': church.location.name,
+        'total_members': church.members.count(),
+        'regular_members': church.members.filter(status='REGULAR').count(),
+        'visitors': church.members.filter(status='VISITOR').count(),
+        'presences_month': presences_month,
+        'total_cultes': church.cultes.count(),
+    }
+    
+    return JsonResponse(data)
+
+
+@login_required(login_url='login')
+def global_export_excel(request, church_id):
+    """Exporter l'INTÉGRALITÉ des données d'une église spécifique en Excel pour le Pasteur"""
+    if request.user.profile.role != 'PASTEUR_PRINCIPAL' and not request.user.is_superuser:
+        messages.error(request, "⚠️ Accès non autorisé.")
+        return redirect('home')
+
+    church = get_object_or_404(Church, id=church_id)
+    
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+    
+    wb = Workbook()
+    
+    # --- FEUILLE 1 : RÉCAPITULATIF ---
+    ws_recap = wb.active
+    ws_recap.title = "📊 RÉCAPITULATIF"
+    
+    # Styles
+    blue_fill = PatternFill(start_color='1E40AF', end_color='1E40AF', fill_type='solid')
+    white_font = Font(color='FFFFFF', bold=True)
+    border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
+    
+    ws_recap.merge_cells('A1:C1')
+    ws_recap['A1'] = f"RECAPITULATIF COMPLET : {church.name}"
+    ws_recap['A1'].font = Font(size=16, bold=True)
+    ws_recap['A1'].alignment = Alignment(horizontal='center')
+    
+    recap_data = [
+        ['Indicateur', 'Valeur', 'Description'],
+        ['Département', church.location.name, 'Zone géographique'],
+        ['Effectif Global', church.members.count(), 'Total des personnes enregistrées'],
+        ['Membres Actifs', church.members.filter(status='REGULAR').count(), 'Fidèles réguliers'],
+        ['Visiteurs', church.members.filter(status='VISITOR').count(), 'Nouveaux venus'],
+        ['Hommes', church.members.filter(genre='H').count(), 'Total hommes'],
+        ['Femmes', church.members.filter(genre='F').count(), 'Total femmes'],
+        ['Enfants', church.members.filter(genre='E').count(), 'Total enfants'],
+        ['Sessions de Culte', church.cultes.count(), 'Total des cultes enregistrés'],
+        ['Exporté par', request.user.username, 'Auteur de l\'export'],
+        ['Date d\'export', timezone.now().strftime('%d/%m/%Y %H:%M'), 'Horodatage'],
+    ]
+    
+    for r_idx, row in enumerate(recap_data, 3):
+        for c_idx, value in enumerate(row, 1):
+            cell = ws_recap.cell(row=r_idx, column=c_idx, value=value)
+            cell.border = border
+            if r_idx == 3:
+                cell.fill = blue_fill
+                cell.font = white_font
+    
+    ws_recap.column_dimensions['A'].width = 25
+    ws_recap.column_dimensions['B'].width = 20
+    ws_recap.column_dimensions['C'].width = 40
+
+    # --- FEUILLE 2 : LISTE DES MEMBRES ---
+    ws_members = wb.create_sheet(title="👥 MEMBRES")
+    member_headers = ['Prénom', 'Nom', 'Genre', 'Téléphone', 'Statut', 'Date d\'adhésion']
+    for c_idx, header in enumerate(member_headers, 1):
+        cell = ws_members.cell(row=1, column=c_idx, value=header)
+        cell.fill = blue_fill
+        cell.font = white_font
+        cell.border = border
+    
+    for r_idx, member in enumerate(church.members.all(), 2):
+        ws_members.cell(row=r_idx, column=1, value=member.first_name).border = border
+        ws_members.cell(row=r_idx, column=2, value=member.last_name).border = border
+        ws_members.cell(row=r_idx, column=3, value=member.get_genre_display()).border = border
+        ws_members.cell(row=r_idx, column=4, value=member.phone or 'N/A').border = border
+        ws_members.cell(row=r_idx, column=5, value=member.get_status_display()).border = border
+        ws_members.cell(row=r_idx, column=6, value=member.date_joined.strftime('%d/%m/%Y')).border = border
+    
+    for col in ['A', 'B', 'C', 'D', 'E', 'F']:
+        ws_members.column_dimensions[col].width = 20
+
+    # --- FEUILLE 3 : HISTORIQUE DES CULTES ---
+    ws_cultes = wb.create_sheet(title="✝️ CULTES & PRÉSENCES")
+    culte_headers = ['Date', 'Type', 'Thème', 'Hommes', 'Femmes', 'Enfants', 'Total']
+    for c_idx, header in enumerate(culte_headers, 1):
+        cell = ws_cultes.cell(row=1, column=c_idx, value=header)
+        cell.fill = blue_fill
+        cell.font = white_font
+        cell.border = border
+        
+    for r_idx, session in enumerate(church.cultes.all().order_by('-date'), 2):
+        stats = session.get_attendance_stats()
+        ws_cultes.cell(row=r_idx, column=1, value=session.date.strftime('%d/%m/%Y %H:%M')).border = border
+        ws_cultes.cell(row=r_idx, column=2, value=session.culte_type.name).border = border
+        ws_cultes.cell(row=r_idx, column=3, value=session.theme).border = border
+        ws_cultes.cell(row=r_idx, column=4, value=stats['hommes']).border = border
+        ws_cultes.cell(row=r_idx, column=5, value=stats['femmes']).border = border
+        ws_cultes.cell(row=r_idx, column=6, value=stats['enfants']).border = border
+        ws_cultes.cell(row=r_idx, column=7, value=stats['total']).border = border
+
+    for col in ['A', 'B', 'C', 'D', 'E', 'F', 'G']:
+        ws_cultes.column_dimensions[col].width = 20
+
+    # Export final
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename="DONNEES_COMPLETES_{church.name.replace(" ", "_")}.xlsx"'
+    wb.save(response)
+    
+    return response
+
+@login_required(login_url='login')
 def mdevisp_report(request):
     """Rapport mensuel détaillé MDEVISP avec calculs officiels"""
     if not user_is_admin(request.user):
@@ -1936,11 +2316,8 @@ def mdevisp_report(request):
     # Total X = N + M + T
     total_cultes_actuel = cultes_matinaux + cultes_vesperaux + cultes_dominicaux
     
-    # Présences totales du mois
-    presences_actuel = Attendance.objects.filter(
-        member__church=user_church,
-        culte_session__in=sessions_actuel
-    ).count()
+    # Présences totales du mois (Individuel + Global)
+    presences_actuel = sum(s.get_attendance_stats()['total'] for s in sessions_actuel)
     
     # Effectif total Y (membres actifs)
     effectif_total = Member.objects.filter(church=user_church, status='REGULAR').count()
@@ -1965,10 +2342,8 @@ def mdevisp_report(request):
     cultes_dominicaux_prev = sessions_previous.filter(culte_type=culte_dominical).count() if culte_dominical else 0
     total_cultes_previous = cultes_matinaux_prev + cultes_vesperaux_prev + cultes_dominicaux_prev
     
-    presences_previous = Attendance.objects.filter(
-        member__church=user_church,
-        culte_session__in=sessions_previous
-    ).count()
+    # Présences totales du mois précédent (Individuel + Global)
+    presences_previous = sum(s.get_attendance_stats()['total'] for s in sessions_previous)
     
     if effectif_total > 0 and total_cultes_previous > 0:
         pourcentage_previous = round((presences_previous / (effectif_total * total_cultes_previous)) * 100, 1)
@@ -1983,10 +2358,11 @@ def mdevisp_report(request):
     elif evolution < -2:
         tendance = "baisse"
     
-    # === STATISTIQUES PAR GENRE ===
-    hommes = Member.objects.filter(church=user_church, genre='H').count()
-    femmes = Member.objects.filter(church=user_church, genre='F').count()
-    enfants = Member.objects.filter(church=user_church, genre='E').count()
+    # === STATISTIQUES PAR GENRE DU MOIS (RÉELLES) ===
+    stats_mois = [s.get_attendance_stats() for s in sessions_actuel]
+    hommes_presents = sum(s['hommes'] for s in stats_mois)
+    femmes_presentes = sum(s['femmes'] for s in stats_mois)
+    enfants_presents = sum(s['enfants'] for s in stats_mois)
     
     # === STATISTIQUES PAR STATUT ===
     visiteurs = Member.objects.filter(church=user_church, status='VISITOR').count()
@@ -2018,11 +2394,11 @@ def mdevisp_report(request):
             date__date__gte=month_start,
             date__date__lte=month_end
         )
-        presences = Attendance.objects.filter(member__church=user_church, culte_session__in=sessions).count()
+        presences = sum(s.get_attendance_stats()['total'] for s in sessions)
         nb_cultes = sessions.count()
         
         if effectif_total > 0 and nb_cultes > 0:
-            pct = round((presences / (effectif_total * nb_cultes)) * 100, 1)
+            pct = int(round((presences / (effectif_total * nb_cultes)) * 100))
         else:
             pct = 0
         
@@ -2046,17 +2422,17 @@ def mdevisp_report(request):
         'total_cultes_actuel': total_cultes_actuel,
         'presences_actuel': presences_actuel,
         'effectif_total': effectif_total,
-        'pourcentage_mensuel': pourcentage_mensuel,
+        'pourcentage_mensuel': int(round(pourcentage_mensuel)),
         
         # Données mois précédent
-        'pourcentage_previous': pourcentage_previous,
-        'evolution': evolution,
+        'pourcentage_previous': int(round(pourcentage_previous)),
+        'evolution': int(round(evolution)),
         'tendance': tendance,
         
-        # Statistiques détaillées
-        'hommes': hommes,
-        'femmes': femmes,
-        'enfants': enfants,
+        # Statistiques détaillées (Présences réelles)
+        'hommes': hommes_presents,
+        'femmes': femmes_presentes,
+        'enfants': enfants_presents,
         'visiteurs': visiteurs,
         'membres_actifs': membres_actifs,
         
@@ -2102,7 +2478,7 @@ def mdevisp_annual_report(request):
             date__date__gte=month_start,
             date__date__lte=month_end
         )
-        presences = Attendance.objects.filter(member__church=user_church, culte_session__in=sessions).count()
+        presences = sum(s.get_attendance_stats()['total'] for s in sessions)
         nb_cultes = sessions.count()
         
         effectif = Member.objects.filter(church=user_church, status='REGULAR').count()
@@ -2184,7 +2560,7 @@ def mdevisp_export_docx(request):
     cultes_dominicaux = sessions.filter(culte_type=culte_dominical).count() if culte_dominical else 0
     total_cultes = cultes_matinaux + cultes_vesperaux + cultes_dominicaux
     
-    presences = Attendance.objects.filter(member__church=user_church, culte_session__in=sessions).count()
+    presences = sum(s.get_attendance_stats()['total'] for s in sessions)
     effectif = Member.objects.filter(church=user_church, status='REGULAR').count()
     
     if effectif > 0 and total_cultes > 0:
@@ -2315,7 +2691,7 @@ def mdevisp_export_docx(request):
 """
 
     for session in sessions:
-        attendance_count = Attendance.objects.filter(culte_session=session).count()
+        attendance_count = session.get_attendance_stats()['total']
         content += f"""        <tr>
             <td>{session.date.strftime('%d/%m/%Y %H:%M')}</td>
             <td>{session.culte_type.name}</td>

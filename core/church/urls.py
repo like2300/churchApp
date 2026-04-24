@@ -12,6 +12,8 @@ urlpatterns = [
     path('cards/create/', views.card_create, name='card_create'),
     path('cards/create/<int:member_pk>/', views.card_create, name='card_create_for_member'),
     path('attendance/', views.attendance_create, name='attendance_create'),
+    path('attendance/global/', views.global_attendance_create, name='global_attendance_create'),
+    path('attendance/global/<int:culte_id>/edit/', views.global_attendance_edit, name='global_attendance_edit'),
     path('attendance/export/', views.attendance_export, name='attendance_export'),
     path('culte-sessions/create/', views.culte_session_create, name='culte_session_create'),
     path('culte-sessions/', views.culte_session_list, name='culte_session_list'),
@@ -29,4 +31,9 @@ urlpatterns = [
     path('mdevisp/', views.mdevisp_report, name='mdevisp_report'),
     path('mdevisp/annual/', views.mdevisp_annual_report, name='mdevisp_annual'),
     path('mdevisp/export/', views.mdevisp_export_docx, name='mdevisp_export_docx'),
+    
+    # Dashboard Global (Pasteur Principal)
+    path('dashboard/global/', views.global_dashboard, name='global_dashboard'),
+    path('api/church/<int:church_id>/detail/', views.api_church_detail, name='api_church_detail'),
+    path('dashboard/global/export/<int:church_id>/', views.global_export_excel, name='global_export_excel'),
 ]
