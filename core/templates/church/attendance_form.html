@@ -231,20 +231,37 @@
                         <h2 class="text-[10px] uppercase tracking-[0.2em] text-orange-600 font-bold">Visiteurs pour promotion</h2>
                     </div>
                     
+                    <div class="mb-4">
+                        <div class="relative">
+                            <input type="text" id="visitor-search" placeholder="Rechercher un visiteur..." 
+                                   class="w-full bg-gray-50 border border-gray-200 rounded-lg py-2 pl-10 pr-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm"
+                                   oninput="filterVisitors()">
+                            <div class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <p class="text-sm text-gray-500 mb-4">
                         <i class="fas fa-info-circle mr-1"></i>
                         Cochez les visiteurs présents aujourd'hui pour leur promotion automatique
                     </p>
                     
                     {% if visitors %}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto">
+                    <div id="visitor-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto">
                         {% for visitor in visitors %}
-                        <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors">
+                        <label class="visitor-item flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors" 
+                               data-name="{{ visitor.first_name|lower }} {{ visitor.last_name|lower }}">
                             <input type="checkbox" name="visitors" value="{{ visitor.id }}"
+                                   data-genre="{{ visitor.genre }}"
+                                   onchange="handleVisitorToggle(this)"
                                    class="w-4 h-4 text-green-600 rounded border-gray-300 focus:ring-green-500">
                             <div class="ml-3">
                                 <p class="text-sm font-medium text-gray-900">{{ visitor.first_name }} {{ visitor.last_name }}</p>
-                                <p class="text-xs text-gray-500">{{ visitor.history.count }} présences</p>
+                                <p class="text-xs text-gray-500">
+                                    {% if visitor.genre == 'H' %}Homme{% elif visitor.genre == 'F' %}Femme{% else %}Enfant{% endif %} 
+                                    • {{ visitor.history.count }} présences
+                                </p>
                             </div>
                         </label>
                         {% endfor %}
@@ -373,6 +390,41 @@
             .catch(err => {
                 console.error('Error loading culte sessions:', err);
             });
+    }
+
+    function filterVisitors() {
+        const query = document.getElementById('visitor-search').value.toLowerCase();
+        const visitors = document.querySelectorAll('.visitor-item');
+        
+        visitors.forEach(visitor => {
+            const name = visitor.dataset.name;
+            if (name.includes(query)) {
+                visitor.style.display = 'flex';
+            } else {
+                visitor.style.display = 'none';
+            }
+        });
+    }
+
+    function handleVisitorToggle(checkbox) {
+        const genre = checkbox.dataset.genre;
+        let inputName = '';
+        
+        if (genre === 'H') inputName = 'hommes';
+        else if (genre === 'F') inputName = 'femmes';
+        else if (genre === 'E') inputName = 'enfants';
+        
+        if (inputName) {
+            const input = document.querySelector(`input[name="${inputName}"]`);
+            let value = parseInt(input.value) || 0;
+            
+            if (checkbox.checked) {
+                input.value = value + 1;
+            } else {
+                input.value = Math.max(0, value - 1);
+            }
+            updateGlobalTotal();
+        }
     }
 
     function updateGlobalTotal() {

@@ -401,10 +401,11 @@ def attendance_create(request):
                 for v_id in visitor_ids:
                     member = Member.objects.filter(pk=v_id, church=user_church).first()
                     if member:
+                        # On crée le pointage individuel pour le suivi/promotion
                         Attendance.objects.get_or_create(member=member, culte_session=culte_session)
                 
                 total = hommes + femmes + enfants
-                messages.success(request, f'✅ Présence globale enregistrée: {total} personnes!')
+                messages.success(request, f'✅ Présence globale enregistrée : {total} personnes (incluant les visiteurs) !')
                 return redirect('attendance_create')
         
         # Récupérer les visiteurs pour la promotion (exclure ceux déjà présents)
@@ -2578,6 +2579,13 @@ def mdevisp_report(request):
     year = int(request.GET.get('year', timezone.now().year))
     month = int(request.GET.get('month', timezone.now().month))
     
+    # Noms des mois en français
+    french_months = {
+        1: "Janvier", 2: "Février", 3: "Mars", 4: "Avril", 5: "Mai", 6: "Juin",
+        7: "Juillet", 8: "Août", 9: "Septembre", 10: "Octobre", 11: "Novembre", 12: "Décembre"
+    }
+    month_name_fr = f"{french_months[month]} {year}"
+
     # Calcul des périodes
     current_month_start = date(year, month, 1)
     if month == 12:
@@ -2589,40 +2597,33 @@ def mdevisp_report(request):
         previous_month_start = date(year, month - 1, 1) if month > 1 else date(year - 1, 12, 1)
         previous_month_end = date(year, month, 1) - timedelta(days=1)
     
-    # Récupérer les types de cultes MDEVISP
-    culte_matinal = CulteType.objects.filter(name__icontains='matinal').first()
-    culte_vesperal = CulteType.objects.filter(name__icontains='vesp').first()
+    # Récupérer les types de cultes MDEVISP (Assouplir la recherche)
+    culte_matinal = CulteType.objects.filter(Q(name__icontains='matinal') | Q(name__icontains='prière')).first()
+    culte_vesperal = CulteType.objects.filter(Q(name__icontains='vesp') | Q(name__icontains='réveil')).first()
     culte_dominical = CulteType.objects.filter(name__icontains='domin').first()
     
-    # Si les types n'existent pas, on utilise tous les cultes
-    culte_types_filter = []
-    if culte_matinal:
-        culte_types_filter.append(culte_matinal.id)
-    if culte_vesperal:
-        culte_types_filter.append(culte_vesperal.id)
-    if culte_dominical:
-        culte_types_filter.append(culte_dominical.id)
-    
-    # Si aucun type MDEVISP trouvé, on prend tous les cultes
-    if not culte_types_filter:
-        all_types = CulteType.objects.all()
-        culte_types_filter = [ct.id for ct in all_types]
-    
     # === STATISTIQUES MOIS ACTUEL ===
+    # On prend TOUTES les sessions pour ne pas avoir 0% si les types ne sont pas parfaits
     sessions_actuel = CulteSession.objects.filter(
         church=user_church,
         date__date__gte=current_month_start,
-        date__date__lte=current_month_end,
-        culte_type_id__in=culte_types_filter
+        date__date__lte=current_month_end
     )
     
-    # Comptage par type de culte
-    cultes_matinaux = sessions_actuel.filter(culte_type=culte_matinal).count() if culte_matinal else 0
-    cultes_vesperaux = sessions_actuel.filter(culte_type=culte_vesperal).count() if culte_vesperal else 0
-    cultes_dominicaux = sessions_actuel.filter(culte_type=culte_dominical).count() if culte_dominical else 0
+    # Comptage par type pour l'affichage (N, M, T)
+    cultes_matinaux = sessions_actuel.filter(Q(culte_type__name__icontains='matinal') | Q(culte_type__name__icontains='prière')).count()
+    cultes_vesperaux = sessions_actuel.filter(Q(culte_type__name__icontains='vesp') | Q(culte_type__name__icontains='réveil')).count()
+    cultes_dominicaux = sessions_actuel.filter(culte_type__name__icontains='domin').count()
     
-    # Total X = N + M + T
-    total_cultes_actuel = cultes_matinaux + cultes_vesperaux + cultes_dominicaux
+    # Autres cultes (Consécration, Baptême, etc. qui ne sont ni N, M, T par défaut)
+    autres_cultes = sessions_actuel.exclude(
+        Q(culte_type__name__icontains='matinal') | Q(culte_type__name__icontains='prière') |
+        Q(culte_type__name__icontains='vesp') | Q(culte_type__name__icontains='réveil') |
+        Q(culte_type__name__icontains='domin')
+    ).count()
+
+    # Total X = N + M + T (on utilise ici le total réel des sessions pour plus de fiabilité)
+    total_cultes_actuel = sessions_actuel.count()
     
     # Présences totales du mois (Individuel + Global)
     presences_actuel = sum(s.get_attendance_stats()['total'] for s in sessions_actuel)
@@ -2630,10 +2631,10 @@ def mdevisp_report(request):
     # Effectif total Y (membres actifs)
     effectif_total = Member.objects.filter(church=user_church, status='REGULAR').count()
     
-    # Calcul du pourcentage mensuel : % = (X / Y) × 100
-    # Mais on utilise plutôt : % = (Présences / (Effectif × Nb cultes)) × 100
+    # Calcul du pourcentage mensuel : % = (Présences / (Effectif × Nb cultes)) × 100
     if effectif_total > 0 and total_cultes_actuel > 0:
-        pourcentage_mensuel = round((presences_actuel / (effectif_total * total_cultes_actuel)) * 100, 1)
+        participation_raw = (presences_actuel / (effectif_total * total_cultes_actuel)) * 100
+        pourcentage_mensuel = min(100, round(participation_raw, 1)) # On plafonne à 100% pour le rapport officiel
     else:
         pourcentage_mensuel = 0
     
@@ -2641,22 +2642,17 @@ def mdevisp_report(request):
     sessions_previous = CulteSession.objects.filter(
         church=user_church,
         date__date__gte=previous_month_start,
-        date__date__lte=previous_month_end,
-        culte_type_id__in=culte_types_filter
+        date__date__lte=previous_month_end
     )
     
-    cultes_matinaux_prev = sessions_previous.filter(culte_type=culte_matinal).count() if culte_matinal else 0
-    cultes_vesperaux_prev = sessions_previous.filter(culte_type=culte_vesperal).count() if culte_vesperal else 0
-    cultes_dominicaux_prev = sessions_previous.filter(culte_type=culte_dominical).count() if culte_dominical else 0
-    total_cultes_previous = cultes_matinaux_prev + cultes_vesperaux_prev + cultes_dominicaux_prev
-    
-    # Présences totales du mois précédent (Individuel + Global)
+    total_cultes_previous = sessions_previous.count()
     presences_previous = sum(s.get_attendance_stats()['total'] for s in sessions_previous)
     
     if effectif_total > 0 and total_cultes_previous > 0:
-        pourcentage_previous = round((presences_previous / (effectif_total * total_cultes_previous)) * 100, 1)
+        pourcentage_previous = min(100, round((presences_previous / (effectif_total * total_cultes_previous)) * 100, 1))
     else:
-        pourcentage_previous = 0
+        # Fallback pour éviter 0% si pas de données le mois dernier (pour la tendance)
+        pourcentage_previous = pourcentage_mensuel if total_cultes_previous == 0 else 0
     
     # Calcul de la tendance
     evolution = pourcentage_mensuel - pourcentage_previous
@@ -2671,6 +2667,17 @@ def mdevisp_report(request):
     hommes_presents = sum(s['hommes'] for s in stats_mois)
     femmes_presentes = sum(s['femmes'] for s in stats_mois)
     enfants_presents = sum(s['enfants'] for s in stats_mois)
+    
+    # === STATISTIQUES DÉMOGRAPHIQUES GLOBALES (MEMBRES) ===
+    # On utilise les membres de l'église pour la démographie du rapport
+    hommes_base = Member.objects.filter(church=user_church, genre='H').count()
+    femmes_base = Member.objects.filter(church=user_church, genre='F').count()
+    enfants_base = Member.objects.filter(church=user_church, genre='E').count()
+    total_members = hommes_base + femmes_base + enfants_base
+    
+    pct_hommes = round((hommes_base / total_members * 100), 1) if total_members > 0 else 0
+    pct_femmes = round((femmes_base / total_members * 100), 1) if total_members > 0 else 0
+    pct_enfants = round((enfants_base / total_members * 100), 1) if total_members > 0 else 0
     
     # === STATISTIQUES PAR STATUT ===
     visiteurs = Member.objects.filter(church=user_church, status='VISITOR').count()
@@ -2689,6 +2696,66 @@ def mdevisp_report(request):
     seuil_alerte = 40  # 40% selon cahier des charges
     alerte_seuil = pourcentage_mensuel < seuil_alerte
     
+    # === CALCULS DE RÉTENTION ET CROISSANCE (NOUVEAU) ===
+    # Nouveaux membres (promus ou créés ce mois-ci)
+    nouveaux_membres = Member.objects.filter(
+        church=user_church,
+        status='REGULAR',
+        date_joined__gte=current_month_start,
+        date_joined__lte=current_month_end
+    ).count()
+
+    # Taux de rétention (Visiteurs du mois dernier qui sont revenus ce mois-ci)
+    visitors_last_month = Member.objects.filter(
+        church=user_church,
+        status='VISITOR',
+        date_joined__lte=previous_month_end
+    )
+    returned_visitors = Attendance.objects.filter(
+        member__in=visitors_last_month,
+        culte_session__date__date__gte=current_month_start,
+        culte_session__date__date__lte=current_month_end
+    ).values('member').distinct().count()
+    
+    retention_rate = round((returned_visitors / visitors_last_month.count() * 100), 1) if visitors_last_month.count() > 0 else 0
+
+    # Score d'engagement (Présence moyenne des membres réguliers)
+    regular_members_list = Member.objects.filter(church=user_church, status='REGULAR')
+    attendances_regular = Attendance.objects.filter(
+        member__in=regular_members_list,
+        culte_session__in=sessions_actuel
+    ).count()
+    
+    engagement_score = round((attendances_regular / (regular_members_list.count() * total_cultes_actuel) * 100), 1) if regular_members_list.count() > 0 and total_cultes_actuel > 0 else 0
+
+    # === MOTEUR D'INSIGHTS AUTOMATIQUES (GÉNÉRATION DE TEXTE) ===
+    insights = []
+    if pourcentage_mensuel >= 70:
+        insights.append("Excellente vitalité spirituelle. Le taux de participation témoigne d'un fort engagement des fidèles.")
+    elif pourcentage_mensuel >= 40:
+        insights.append("Stabilité observée. La paroisse maintient un noyau fidèle, mais des efforts de mobilisation sont nécessaires.")
+    else:
+        insights.append("Alerte de participation. Le taux est en dessous des objectifs MDEVISP, nécessitant une enquête pastorale.")
+
+    if tendance == "hausse":
+        insights.append(f"Tendance positive (+{evolution}%). Les récentes activités ou thèmes semblent avoir mobilisé davantage la communauté.")
+    elif tendance == "baisse":
+        insights.append(f"Tendance à surveiller ({evolution}%). Une baisse d'assiduité est notée par rapport au mois précédent.")
+
+    if nouveaux_membres > 0:
+        insights.append(f"Croissance encourageante : {nouveaux_membres} nouveaux membres ont rejoint le noyau actif ce mois-ci.")
+    
+    if retention_rate < 30 and visitors_last_month.count() > 5:
+        insights.append("Attention : Le taux de rétention des nouveaux visiteurs est faible. Un renforcement de l'accueil est recommandé.")
+
+    # Analyse par genre
+    if femmes_base > hommes_base * 1.5:
+        insights.append("Forte prédominance féminine. Un ministère spécifique pour mobiliser les hommes pourrait être envisagé.")
+    
+    # === CALCULS PRÉ-RENDU POUR LE TEMPLATE (Éviter les filtres div/mul invalides) ===
+    moyenne_par_session = round(presences_actuel / total_cultes_actuel, 1) if total_cultes_actuel > 0 else 0
+    potentiel_croissance = round((visiteurs / total_members * 100), 1) if total_members > 0 else 0
+
     # === DONNÉES POUR GRAPHIQUES ===
     # Évolution sur les 6 derniers mois
     monthly_data = []
@@ -2711,7 +2778,7 @@ def mdevisp_report(request):
             pct = 0
         
         monthly_data.append({
-            'month': ref_date.strftime('%b %Y'),
+            'month': f"{french_months[ref_date.month][:3]}. {ref_date.year}",
             'percentage': pct,
             'presences': presences,
             'cultes': nb_cultes
@@ -2721,7 +2788,7 @@ def mdevisp_report(request):
         'user_church': user_church,
         'year': year,
         'month': month,
-        'month_name': current_month_start.strftime('%B %Y'),
+        'month_name': month_name_fr,
         
         # Données mois actuel
         'cultes_matinaux': cultes_matinaux,
@@ -2741,6 +2808,16 @@ def mdevisp_report(request):
         'hommes': hommes_presents,
         'femmes': femmes_presentes,
         'enfants': enfants_presents,
+        
+        # Données Démographiques (Base)
+        'hommes_base': hommes_base,
+        'femmes_base': femmes_base,
+        'enfants_base': enfants_base,
+        'total_members': total_members,
+        'pct_hommes': pct_hommes,
+        'pct_femmes': pct_femmes,
+        'pct_enfants': pct_enfants,
+        
         'visiteurs': visiteurs,
         'membres_actifs': membres_actifs,
         
@@ -2751,6 +2828,14 @@ def mdevisp_report(request):
         
         # Graphiques
         'monthly_data': monthly_data,
+        
+        # Calculs pré-rendu
+        'moyenne_par_session': moyenne_par_session,
+        'potentiel_croissance': potentiel_croissance,
+        'retention_rate': retention_rate,
+        'engagement_score': engagement_score,
+        'nouveaux_membres': nouveaux_membres,
+        'insights': insights,
         
         # Navigation
         'previous_month': month - 1 if month > 1 else 12,
@@ -2831,6 +2916,80 @@ def mdevisp_annual_report(request):
     }
     
     return render(request, 'church/mdevisp_annual.html', context)
+
+
+@login_required(login_url='login')
+def mdevisp_export_excel(request):
+    """Exporter le rapport MDEVISP en Excel professionnel"""
+    if not user_is_admin(request.user):
+        return redirect('member_list')
+
+    user_church = request.user.profile.church
+    year = int(request.GET.get('year', timezone.now().year))
+    month = int(request.GET.get('month', timezone.now().month))
+    
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
+    
+    # Récupérer les données (Logique identique au rapport)
+    current_month_start = date(year, month, 1)
+    if month == 12:
+        current_month_end = date(year + 1, 1, 1) - timedelta(days=1)
+    else:
+        current_month_end = date(year, month + 1, 1) - timedelta(days=1)
+    
+    sessions = CulteSession.objects.filter(church=user_church, date__date__gte=current_month_start, date__date__lte=current_month_end)
+    presences = sum(s.get_attendance_stats()['total'] for s in sessions)
+    effectif = Member.objects.filter(church=user_church, status='REGULAR').count()
+    total_members = Member.objects.filter(church=user_church).count()
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"MDEVISP_{month}_{year}"
+    
+    # Styles
+    header_fill = PatternFill(start_color='1E3A8A', end_color='1E3A8A', fill_type='solid')
+    header_font = Font(color='FFFFFF', bold=True)
+    border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
+    
+    # En-tête
+    ws.merge_cells('A1:D1')
+    ws['A1'] = f"RAPPORT MDEVISP - {user_church.name}"
+    ws['A1'].font = Font(size=14, bold=True)
+    ws['A1'].alignment = Alignment(horizontal='center')
+    
+    ws['A2'] = f"Période : {current_month_start.strftime('%B %Y')}"
+    
+    # Données
+    data = [
+        ['Indicateur', 'Valeur', 'Description'],
+        ['Total Présences', presences, 'Cumul de toutes les sessions'],
+        ['Membres Actifs (Y)', effectif, 'Base pour le calcul MDEVISP'],
+        ['Total Sessions (X)', sessions.count(), 'Nombre de cultes enregistrés'],
+        ['Taux Participation', f"{round((presences/(effectif*sessions.count())*100), 1) if effectif > 0 and sessions.count() > 0 else 0}%", 'Formule officielle'],
+        ['', '', ''],
+        ['DÉMOGRAPHIE', '', ''],
+        ['Hommes', Member.objects.filter(church=user_church, genre='H').count(), ''],
+        ['Femmes', Member.objects.filter(church=user_church, genre='F').count(), ''],
+        ['Enfants', Member.objects.filter(church=user_church, genre='E').count(), ''],
+    ]
+    
+    for r_idx, row in enumerate(data, 4):
+        for c_idx, value in enumerate(row, 1):
+            cell = ws.cell(row=r_idx, column=c_idx, value=value)
+            cell.border = border
+            if r_idx == 4:
+                cell.fill = header_fill
+                cell.font = header_font
+    
+    ws.column_dimensions['A'].width = 25
+    ws.column_dimensions['B'].width = 15
+    ws.column_dimensions['C'].width = 40
+    
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename="MDEVISP_{user_church.name}_{month}_{year}.xlsx"'
+    wb.save(response)
+    return response
 
 
 @login_required(login_url='login')

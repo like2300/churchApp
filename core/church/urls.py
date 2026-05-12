@@ -29,8 +29,10 @@ urlpatterns = [
     
     # Rapports MDEVISP
     path('mdevisp/', views.mdevisp_report, name='mdevisp_report'),
-    path('mdevisp/annual/', views.mdevisp_annual_report, name='mdevisp_annual'),
-    path('mdevisp/export/', views.mdevisp_export_docx, name='mdevisp_export_docx'),
+    path('mdevisp/annual/', views.mdevisp_annual_report, name='mdevisp_annual_report'),
+    path('mdevisp/export/excel/', views.mdevisp_export_excel, name='mdevisp_export_excel'),
+    path('mdevisp/export/word/', views.mdevisp_export_docx, name='mdevisp_export_docx'),
+
     
     # Gestion du Staff (Admin Local)
     path('staff/', views.staff_list, name='staff_list'),

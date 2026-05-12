@@ -23,9 +23,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-$8ox^27kd@r^ff^a7^_y^_&383*x+7$aqu4dn4d4vgf)f6#txx"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
-ALLOWED_HOSTS = ["*", "testserver", "localhost", "127.0.0.1", "omerpay.share.zrok.io  "]
+ALLOWED_HOSTS = ["*", "testserver", "localhost", "127.0.0.1", "omerpay.share.zrok.io"]
 
 CSRF_TRUSTED_ORIGINS = ["https://omerpay.share.zrok.io"]
 
@@ -88,6 +88,7 @@ UNFOLD = {
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
