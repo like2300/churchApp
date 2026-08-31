@@ -19,7 +19,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
 
-        <div class="lg:col-span-4">
+        <div id="member-profile" class="lg:col-span-4">
             <div class="sticky top-10">
                 <div class="w-24 h-24 bg-gray-50 border border-gray-100 flex items-center justify-center mb-8">
                     <span class="text-3xl font-light text-gray-300">{{ member.first_name|first|upper }}</span>
@@ -61,7 +61,7 @@
             </div>
         </div>
 
-        <div class="lg:col-span-8">
+        <div id="member-journal" class="lg:col-span-8">
             <h2 class="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-8 pb-4 border-b border-gray-50">Journal des activités</h2>
 
             {% if attendances %}

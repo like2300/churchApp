@@ -17,7 +17,7 @@
         {% csrf_token %}
         
         <!-- Section 1: Sélection du culte -->
-        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <section id="global-select" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
             <div class="flex items-center gap-3 mb-6">
                 <span class="flex items-center justify-center w-8 h-8 rounded-full bg-green-50 text-green-600 text-xs font-bold border border-green-100 shadow-sm">01</span>
                 <h2 class="text-[10px] uppercase tracking-[0.2em] text-green-600 font-bold">Sélectionner le culte</h2>
@@ -62,7 +62,7 @@
 
         {% if selected_culte %}
         <!-- Section 2: Nombres globaux -->
-        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <section id="global-counts" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
             <div class="flex items-center gap-3 mb-6">
                 <span class="flex items-center justify-center w-8 h-8 rounded-full bg-green-50 text-green-600 text-xs font-bold border border-green-100 shadow-sm">02</span>
                 <h2 class="text-[10px] uppercase tracking-[0.2em] text-green-600 font-bold">Nombre de présents</h2>
@@ -109,7 +109,7 @@
         </section>
 
         <!-- Section 3: Visiteurs pour promotion -->
-        <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <section id="global-visitors" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
             <div class="flex items-center gap-3 mb-6">
                 <span class="flex items-center justify-center w-8 h-8 rounded-full bg-orange-50 text-orange-600 text-xs font-bold border border-orange-100 shadow-sm">03</span>
                 <h2 class="text-[10px] uppercase tracking-[0.2em] text-orange-600 font-bold">Visiteurs pour promotion</h2>
@@ -151,7 +151,7 @@
     </form>
 
     <!-- Liste des cultes récents -->
-    <section class="mt-12">
+    <section id="recent-cultes" class="mt-12">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">Cultes récents</h3>
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <table class="min-w-full divide-y divide-gray-200">

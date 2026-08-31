@@ -1,0 +1,24 @@
+# ============================================================================
+# Dépendances minimales pour construire ChurchApp.exe sous Windows
+# Usage:  pip install -r requirements-build.txt
+# ============================================================================
+# NOTE IMPORTANTE:
+#   - gunicorn n'est PAS inclus  : incompatible Windows + inutile en Desktop
+#   - aucun paquet LCA/backend (bw2, pandas, numba...) n'est requis ici
+# ============================================================================
+
+Django
+django-unfold
+django-decouple
+whitenoise
+python-dateutil
+openpyxl
+pillow
+requests
+
+# Fenêtre native (optionnel : bascule navigateur si absent)
+pywebview
+customtkinter
+
+# Construction de l'exécutable
+pyinstaller

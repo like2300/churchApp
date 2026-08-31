@@ -90,7 +90,7 @@
 <div class="supervision-layout">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-12">
         <div>
-            <h1 class="text-5xl font-black tracking-tighter text-slate-900">Supervision Mondiale</h1>
+            <h1 id="super-title" class="text-5xl font-black tracking-tighter text-slate-900">Supervision Mondiale</h1>
             <p class="text-slate-500 mt-2 font-medium text-lg">Tableau de bord de pilotage du réseau Dhavant Croissance.</p>
         </div>
 
@@ -102,7 +102,7 @@
                     class="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-sm">
             </div>
             
-            <a href="{% url 'church_add' %}" class="btn-super uppercase tracking-widest text-xs whitespace-nowrap">
+            <a href="{% url 'church_add' %}" id="btn-add-church" class="btn-super uppercase tracking-widest text-xs whitespace-nowrap">
                 <i class="fas fa-plus-circle"></i> Ajouter une Paroisse
             </a>
         </div>
@@ -110,17 +110,17 @@
 
     <!-- STATS RAPIDES -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-12">
-        <div class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
+        <div id="stat-churches" class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
             <div class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Réseau Global</div>
             <div class="text-5xl font-black text-slate-900">{{ total_churches }}</div>
             <div class="text-sm text-slate-400 mt-2 font-bold uppercase">Paroisses actives</div>
         </div>
-        <div class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
+        <div id="stat-members" class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
             <div class="text-[10px] font-black text-purple-500 uppercase tracking-widest mb-3">Effectif Total</div>
             <div class="text-5xl font-black text-slate-900">{{ total_members_global }}</div>
             <div class="text-sm text-slate-400 mt-2 font-bold uppercase">Fidèles enregistrés</div>
         </div>
-        <div class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
+        <div id="stat-cultes" class="bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm">
             <div class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-3">Activité Archivée</div>
             <div class="text-5xl font-black text-slate-900">{{ total_cultes_global }}</div>
             <div class="text-sm text-slate-400 mt-2 font-bold uppercase">Sessions de cultes</div>
@@ -128,7 +128,7 @@
     </div>
 
     <!-- TABLEAU DES ÉGLISES -->
-    <div class="super-table-container">
+    <div id="table-churches" class="super-table-container">
         <table class="super-table">
             <thead>
                 <tr>

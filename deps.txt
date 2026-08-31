@@ -1,0 +1,9 @@
+django
+django-unfold
+django-decouple
+gunicorn
+whitenoise
+python-dateutil
+openpyxl
+pillow
+requests

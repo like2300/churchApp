@@ -19,6 +19,8 @@ ENV/
 *.log
 db.sqlite3
 
+backend/
+
 # IDE
 .vscode/
 .idea/

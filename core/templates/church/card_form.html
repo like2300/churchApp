@@ -26,7 +26,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
 
-        <div class="lg:col-span-4">
+        <div id="card-member-info" class="lg:col-span-4">
             <div class="sticky top-10">
                 {% if member %}
                 <div class="w-24 h-24 bg-gray-50 border border-gray-100 flex items-center justify-center mb-8">
@@ -73,9 +73,9 @@
                 {% if member %}Créer une carte pour {{ member.first_name }}{% else %}Formulaire de Carte{% endif %}
             </h2>
 
-            <form method="post" class="space-y-8">
+            <form id="card-form" method="post" class="space-y-8">
                 {% csrf_token %}
-                
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="md:col-span-2">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-2">
@@ -135,7 +135,7 @@
             </form>
 
             {% if existing_cards %}
-            <div class="mt-16">
+            <div id="existing-cards" class="mt-16">
                 <h3 class="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-6 pb-4 border-b border-gray-50">
                     Cartes existantes
                 </h3>
